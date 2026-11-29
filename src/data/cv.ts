@@ -46,13 +46,10 @@ export const service = cvSection('service') as (CvItem & { role?: string; venues
 
 const ME = 'Junoh Kang'
 
-// Lead-authorship label for interest bullets: '1st author' when listed first (equal
-// contribution or not), 'Co-1st author' when a later-listed equal first author, '' otherwise.
-// Other positions stay unlabeled; the publication list shows the full author order and `*`.
+// Include authors who share first authorship in the leading equal-contribution group.
 export function authorRole(pub: CvItem): string {
   const authors = pub.authors ?? []
   const i = authors.findIndex((a) => a.replace(/\*$/, '') === ME)
-  if (i === 0) return '1st author'
-  if (i > 0 && authors.slice(0, i + 1).every((a) => a.endsWith('*'))) return 'Co-1st author'
-  return ''
+  const sharesFirst = i > 0 && authors.slice(0, i + 1).every((a) => a.endsWith('*'))
+  return i === 0 || sharesFirst ? '1st author' : ''
 }

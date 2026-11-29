@@ -418,8 +418,11 @@ const fmtDate = (d: string) =>
   .about {
     line-height: 1.7;
   }
+  .about :global(p + p) {
+    margin-top: 0.85em;
+  }
   .about :global(strong) {
-    font-weight: 600;
+    font-weight: 700;
   }
   .about :global(a),
   .news :global(a) {

@@ -6,13 +6,15 @@
 - title: Generative modeling for financial markets
   papers:
     - paper: kang2026relobgen
-      note: an LOB message generator whose messages are replayable by construction
+      note: LOB message generation with replayability by construction
     - paper: kang2026probsiginv
-      note: a probabilistic reframing of truncated signature inversion that quantifies its inherent ambiguity
+      note: sampling paths conditioned on truncated signatures
 
-- title: Efficient sampling for diffusion models
+- title: Diffusion models
   papers:
     - paper: choi2025rx
-      note: a few-step diffusion sampler inspired by Richardson extrapolation
+      note: few-step diffusion sampling via extrapolation
+    - paper: kim2024fifo
+      note: training-free long video generation
     - paper: kang2024ogdm
-      note: a training method for few-step diffusion sampling
+      note: training diffusion models for few-step sampling
