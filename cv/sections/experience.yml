@@ -6,9 +6,8 @@ items:
     location: Seoul, Korea
     date: Mar 2022 - Present
     details:
-      - Proposed an LOB message generator that emits replayable messages by construction.
-      - Formulated truncated signature inversion as learning conditional path distributions.
-      - Developed diffusion model training and sampling methods for efficient generation.
+      - Generative modeling for financial markets, from LOB messages to price paths
+      - Diffusion methods for efficient sampling and long video generation
     visibility: public
 
   - title: Research Intern
@@ -17,7 +16,7 @@ items:
     date: Jun 2024 - Sep 2024
     url: https://research.adobe.com/
     details:
-      - Researched generative modeling of RGBA video.
+      - RGBA video generation
     visibility: public
 
   - title: Research Intern

@@ -53,7 +53,7 @@
           "details": [
             {
               "label": "Advisor: Prof. Bohyung Han",
-              "url": "https://cv.snu.ac.kr/index.php/~bhhan/"
+              "url": "https://scholar.google.com/citations?user=9aaeCToAAAAJ"
             },
             {
               "label": "Collaborator: Prof. Kiseop Lee (Purdue)",
@@ -231,7 +231,7 @@
               "url": "https://jjihwan.github.io/projects/FIFO-Diffusion"
             }
           ],
-          "award": "Gold medal, Samsung Humantech Paper Award"
+          "award": "Gold Prize, Samsung Humantech Paper Award"
         },
         {
           "id": "kang2024ogdm",
@@ -291,9 +291,8 @@
           "location": "Seoul, Korea",
           "date": "Mar 2022 - Present",
           "details": [
-            "Proposed an LOB message generator that emits replayable messages by construction.",
-            "Formulated truncated signature inversion as learning conditional path distributions.",
-            "Developed diffusion model training and sampling methods for efficient generation."
+            "Generative modeling for financial markets, from LOB messages to price paths",
+            "Diffusion methods for efficient sampling and long video generation"
           ]
         },
         {
@@ -303,7 +302,7 @@
           "date": "Jun 2024 - Sep 2024",
           "url": "https://research.adobe.com/",
           "details": [
-            "Researched generative modeling of RGBA video."
+            "RGBA video generation"
           ]
         }
       ]
