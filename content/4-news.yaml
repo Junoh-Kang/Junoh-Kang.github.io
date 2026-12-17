@@ -7,6 +7,12 @@
 #     - text: <phrase>
 #       url:  <URL>
 
+- date: '2026-12-17'
+  text: One paper on replayable limit-order-book message generation has been accepted to ICLR 2027!
+  links:
+    - text: replayable limit-order-book message generation
+      url: '#kang2027relobgen'
+
 - date: '2026-11-18'
   text: Gave an invited talk on probabilistic signature inversion at the Rough Paths Interest Group Seminar (DataSig).
   links:
@@ -22,7 +28,7 @@
   text: One paper on replayable limit-order-book message generation is available on arXiv.
   links:
     - text: replayable limit-order-book message generation
-      url: '#kang2026relobgen'
+      url: '#kang2027relobgen'
 
 - date: '2026-09-25'
   text: One paper on probabilistic signature inversion has been accepted to NeurIPS 2026!

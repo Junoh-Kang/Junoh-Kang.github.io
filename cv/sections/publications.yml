@@ -2,14 +2,14 @@ title: Publications
 note: "(*) denotes equal contribution."
 
 items:
-  - id: kang2026relobgen
+  - id: kang2027relobgen
     selected: true
     title: "ReLOBGen: Replayable Limit Order Book Message Generation"
     authors:
       - Junoh Kang
       - Kiseop Lee
       - Bohyung Han
-    venue: Under review
+    venue: ICLR 2027
     links:
       - label: arXiv
         url: https://arxiv.org/abs/2609.35867
