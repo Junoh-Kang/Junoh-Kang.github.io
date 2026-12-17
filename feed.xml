@@ -1,4 +1,197 @@
-<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="/scripts/pretty-feed-v3.xsl" type="text/xsl"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:h="http://www.w3.org/TR/html4/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Junoh Kang</title><description>AI researcher working on generative models for images, video, and financial markets.</description><link>https://junoh-kang.github.io</link><item><title>Learning to tokenize (4): From LH-Net to H-Net</title><link>https://junoh-kang.github.io/blog/learning-to-tokenize-4</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/learning-to-tokenize-4</guid><pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;In this post, we’ll use clues from &lt;a href=&quot;https://www.cartesia.ai/blog/from-tokens-to-bytes-part-1#aside-how-does-this-compare-to-the-original-h-net&quot;&gt;Cartesia’s blog&lt;/a&gt; to explore how &lt;code&gt;H-Net&lt;/code&gt; differs from &lt;code&gt;LH-Net&lt;/code&gt;. Cartesia calls the original model &lt;code&gt;LH-Net&lt;/code&gt;, where the L stands for &lt;em&gt;lazy&lt;/em&gt; or &lt;em&gt;lookahead&lt;/em&gt;. &lt;code&gt;LH-Net&lt;/code&gt; marks a boundary &lt;strong&gt;after reading the first byte of the next chunk&lt;/strong&gt;. Cartesia’s description suggests that &lt;code&gt;H-Net&lt;/code&gt; closes the current chunk &lt;strong&gt;when it reads its last byte&lt;/strong&gt;. Let’s compare how the two models split the same passage.&lt;/p&gt;
+<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="/scripts/pretty-feed-v3.xsl" type="text/xsl"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:h="http://www.w3.org/TR/html4/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Junoh Kang</title><description>AI researcher working on generative models for images, video, and financial markets.</description><link>https://junoh-kang.github.io</link><item><title>Scaling laws for language models (1): Kaplan et al. (2020)</title><link>https://junoh-kang.github.io/blog/scaling-laws-in-llm-kaplan-2020</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/scaling-laws-in-llm-kaplan-2020</guid><pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;Recently, I started pretraining a limit order book (LOB) message generation model and found myself struggling with a few fundamental questions.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Given a fixed parameter budget, how should I choose the depth and width of the model?&lt;/li&gt;
+&lt;li&gt;How should I choose the batch size and learning rate?&lt;/li&gt;
+&lt;li&gt;How much training data is enough for a model of a given size?&lt;/li&gt;
+&lt;li&gt;Can I extrapolate the results of small-scale experiments to larger scales?&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;More broadly, how can I design scientifically sound experiments to support my claims? What makes a comparison between different model configurations fair?&lt;/p&gt;
+&lt;p&gt;With limited compute, data, and time, it is hard to test everything. So I decided to study scaling laws for large language models and use them as a prior for my own experiments. Here, I begin with &lt;em&gt;Scaling Laws for Neural Language Models&lt;/em&gt;[1] by Kaplan et al. (2020). It’s a shame that I’m reading such an important paper this late in 2026, but better late than never.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;What are scaling laws?&lt;/h2&gt;
+&lt;p&gt;A scaling law describes how model performance changes with scale. Kaplan et al. study how in-distribution test loss scales with three factors.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;$N$: Number of non-embedding parameters&lt;/li&gt;
+&lt;li&gt;$D$: Dataset size in tokens&lt;/li&gt;
+&lt;li&gt;$C$: Training compute in FLOPs&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Let $L(\cdot)$ denote the in-distribution test loss when the factors shown in parentheses are finite and all other scale factors are assumed to be infinite. For example, $L(D)$ is the test loss for a finite dataset of $D$ tokens, assuming unlimited model size $N$ and training compute $C$. Surprisingly, language modeling performance improves smoothly and predictably as we scale up $N$, $D$, and $C$.&lt;/p&gt;
+&lt;h3&gt;Experimental setup&lt;/h3&gt;
+&lt;p&gt;To study how $N$, $D$, and $C$ affect test loss, Kaplan et al. examine how sensitive their results are to model shape and adjust the learning rate for different model sizes.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Model shape.&lt;/strong&gt; At a fixed number of non-embedding parameters, performance varies little across a wide range of Transformer shapes (see &lt;a href=&quot;#appendix&quot;&gt;Appendix&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Learning rate.&lt;/strong&gt; Larger models require smaller learning rates to avoid divergence. For most runs, Kaplan et al. use the rule of thumb $\mathrm{LR}(N) \approx 0.003239 - 0.0001395\ln N$ (Appendix D.6, Eq. D.1).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Learning rate schedule.&lt;/strong&gt; The default schedule starts with a 3,000-step linear warmup followed by cosine decay to zero.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Batch size and training steps.&lt;/strong&gt; Unless otherwise specified, they train for 250k steps with a batch size of 512 sequences, each containing 1,024 tokens. This keeps the total number of tokens processed the same across models, while training compute varies with model size.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;They then vary the constraints on $N$, $D$, and $C$ depending on the research question.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;Basic scaling laws&lt;/h2&gt;
+&lt;h3&gt;$L(N)$: 10× parameters → 16% lower loss&lt;/h3&gt;
+&lt;p&gt;The right panel of Figure 1 shows how test loss scales with the number of non-embedding parameters $N$ when both dataset size $D$ and training compute $C$ are sufficiently large.&lt;/p&gt;
+&lt;p&gt;$$
+L(N) = \left(\frac{N}{N_c}\right)^{-0.076}, \quad N_c \approx 8.8 \times 10^{13}
+\tag{1.1}
+$$&lt;/p&gt;
+&lt;p&gt;Kaplan et al. train models of varying sizes to near convergence on the full WebText2 training set and fit the power law to their test losses.&lt;/p&gt;
+&lt;h3&gt;$L(D)$: 10× data → 20% lower loss&lt;/h3&gt;
+&lt;p&gt;The middle panel of Figure 1 shows how test loss scales with dataset size $D$ when model size $N$ (708M non-embedding parameters in this experiment) and training compute $C$ are sufficiently large.&lt;/p&gt;
+&lt;p&gt;$$
+L(D) = \left(\frac{D}{D_c}\right)^{-0.095}, \quad D_c \approx 5.4 \times 10^{13}
+\tag{1.2}
+$$&lt;/p&gt;
+&lt;p&gt;For each dataset size $D$, Kaplan et al. stop training when the test loss stops decreasing.&lt;/p&gt;
+&lt;h3&gt;$L(C)$: 10× compute → 11% lower loss&lt;/h3&gt;
+&lt;p&gt;The dashed orange line in the left panel of Figure 1 shows how test loss scales with the minimum compute $C$ needed to reach it. Kaplan et al. assume a sufficiently large dataset, an optimally sized model, and a sufficiently small batch size.&lt;/p&gt;
+&lt;p&gt;$$
+L(C) = \left(\frac{C}{C_c}\right)^{-0.050}, \quad C_c \approx 3.1 \times 10^8 \text{ PF-days}
+\tag{1.3}
+$$&lt;/p&gt;
+&lt;p&gt;I use the value of $C_c$ from &lt;a href=&quot;https://arxiv.org/pdf/2001.08361#page=4&quot;&gt;Eq. (1.3)&lt;/a&gt;. The figure legend gives $2.3 \times 10^8$ PF-days for the same constant.&lt;/p&gt;
+&lt;p&gt;The optimal model size depends on the compute budget. Larger models require more compute per token but can achieve a lower test loss.
+Kaplan et al. approximate the total training compute as $C \approx 6NBS$, where $B$ is the number of tokens per batch and $S$ is the number of optimization steps. At a fixed batch size, for each budget $C$, they compare models at step $S \approx C/(6NB)$ and take the lowest test loss. These minima trace out the black curve in the left panel of Figure 1.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;$L(N,D)$: Finite model and dataset sizes&lt;/h2&gt;
+&lt;h3&gt;Functional form&lt;/h3&gt;
+&lt;p&gt;Assuming sufficient training compute, Kaplan et al. propose the following functional form for the early-stopped test loss.&lt;/p&gt;
+&lt;p&gt;$$
+L(N,D) = \left[\left(\frac{N_c}{N}\right)^{\alpha_N/\alpha_D} + \frac{D_c}{D}\right]^{\alpha_D}
+$$&lt;/p&gt;
+&lt;p&gt;Three assumptions motivate this choice.&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Rescaling of loss.&lt;/strong&gt; The functional form should allow the loss to be rescaled by a constant factor to account for changes in vocabulary size or tokenization.&lt;/p&gt;
+&lt;p&gt;Suppose two tokenizers split the same text $x$ into $T_1$ and $T_2$ tokens. If both models assign the same probability $P(x)$ to the text, the total negative log-likelihood is the same. What changes is the number of tokens we average it over.&lt;/p&gt;
+&lt;p&gt;$$
+L_1 = -\frac{\log P(x)}{T_1}, \qquad
+L_2 = -\frac{\log P(x)}{T_2} = \frac{T_1}{T_2}L_1.
+$$&lt;/p&gt;
+&lt;p&gt;For example, if the second tokenizer produces twice as many tokens, the loss per token is half as large.&lt;/p&gt;
+&lt;p&gt;In practice, changing the tokenizer can also change how much text fits in the context window and how well the model predicts it. So this gives us some intuition for the constant factor, but it doesn&apos;t guarantee that the scaling exponents stay the same.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Consistency.&lt;/strong&gt; We should recover the scaling laws from the previous section as either $D$ or $N$ approaches infinity, i.e., $L(N,\infty) = L(N)$ and $L(\infty,D) = L(D)$.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Analyticity.&lt;/strong&gt; For fixed $N$ and sufficiently large $D$, we should be able to expand the loss in integer powers of $1/D$.&lt;/p&gt;
+&lt;p&gt;Think of estimating a mean from $D$ independent samples, each with variance $\sigma^2$. The sample mean has variance $\sigma^2/D$. Kaplan et al. suggest that the extra loss from having a finite dataset might shrink at the same rate.&lt;/p&gt;
+&lt;p&gt;$$
+L(N,D) = L(N,\infty) + \frac{a(N)}{D} + O(D^{-2})
+$$&lt;/p&gt;
+&lt;p&gt;The authors note that this assumption is more speculative than the first two.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h3&gt;Fitting the scaling law&lt;/h3&gt;
+&lt;p&gt;For each combination of model size $N$ and dataset size $D$, Kaplan et al. train the model (with 10% dropout) until the test loss stops decreasing. Each point in the left panel shows the lowest test loss for one such run. They fit $L(N,D)$ to these points and obtain the parameter estimates below (Table 2 in the paper).&lt;/p&gt;
+&lt;p&gt;| Parameter | $\alpha_N$ | $\alpha_D$ | $N_c$ | $D_c$ |
+|:---:|:---:|:---:|:---:|:---:|
+| Fitted value | $0.076$ | $0.103$ | $6.4 \times 10^{13}$ | $1.8 \times 10^{13}$ |&lt;/p&gt;
+&lt;h3&gt;How much data is enough?&lt;/h3&gt;
+&lt;p&gt;Kaplan et al. define the &lt;strong&gt;overfitting penalty&lt;/strong&gt; as the relative increase in test loss due to limited training data, $\delta L(N,D) = \frac{L(N,D)}{L(N,\infty)} - 1$. For sufficiently large $D$, the fitted scaling law gives&lt;/p&gt;
+&lt;p&gt;$$
+\delta L(N,D) \approx \alpha_D \left(\frac{N}{N_c}\right)^{\alpha_N/\alpha_D}\frac{D_c}{D}
+\propto \frac{N^{0.74}}{D}.
+$$&lt;/p&gt;
+&lt;p&gt;Substituting the fitted scaling law and factoring out $L(N,\infty)$ gives&lt;/p&gt;
+&lt;p&gt;$$
+\begin{aligned}
+\delta L(N,D)
+&amp;#x26;= \frac{\left[\left(\frac{N_c}{N}\right)^{\alpha_N/\alpha_D} + \frac{D_c}{D}\right]^{\alpha_D}}{\left(\frac{N_c}{N}\right)^{\alpha_N}} - 1 \
+&amp;#x26;= \left[1 + \left(\frac{N}{N_c}\right)^{\alpha_N/\alpha_D}\frac{D_c}{D}\right]^{\alpha_D} - 1.
+\end{aligned}
+$$&lt;/p&gt;
+&lt;p&gt;For fixed $N$ and sufficiently large $D$, the term added to $1$ is small. Using the first-order Taylor approximation $(1+x)^a \approx 1+ax$, we get&lt;/p&gt;
+&lt;p&gt;$$
+\delta L(N,D) \approx \alpha_D \left(\frac{N}{N_c}\right)^{\alpha_N/\alpha_D}\frac{D_c}{D}.
+$$&lt;/p&gt;
+&lt;p&gt;The fitted exponents give $\alpha_N/\alpha_D = 0.076/0.103 \approx 0.74$.&lt;/p&gt;
+&lt;p&gt;The right panel of Figure 9 shows that the fitted curve closely matches the observed penalties across model and dataset sizes. If we allow roughly a &lt;strong&gt;2% increase in test loss&lt;/strong&gt;, the fitted scaling law gives $D \gtrsim 5 \times 10^3 N^{0.74}$. For example, a model with 100M non-embedding parameters would need roughly 4B training tokens.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;$L(N,S)$: Finite model size and training steps&lt;/h2&gt;
+&lt;p&gt;In the previous section, we assumed sufficient training compute and recorded the lowest test loss for each combination of $N$ and $D$. Now we assume sufficient training data and track how test loss changes with model size $N$ and the number of optimizer steps $S$.&lt;/p&gt;
+&lt;h3&gt;Removing the effect of batch size from the scaling law&lt;/h3&gt;
+&lt;p&gt;Even if we fix the batch size across all models, its effect on training efficiency may differ across models and training stages. A batch that is sufficiently large early in training may become too small later on.&lt;/p&gt;
+&lt;p&gt;To account for this, Kaplan et al. adjust the observed training steps $S$ and compute $C$ before fitting the scaling law.&lt;/p&gt;
+&lt;p&gt;For small batches, doubling the batch size $B$ roughly halves the number of training steps needed to reach a given training loss. For large batches, doubling $B$ barely reduces the number of steps but nearly doubles the compute. The &lt;strong&gt;critical batch size&lt;/strong&gt; $B_{\mathrm{crit}}$ marks the transition between these regimes.&lt;/p&gt;
+&lt;p&gt;In &lt;em&gt;An Empirical Model of Large-Batch Training&lt;/em&gt;[2], McCandlish et al. (2018, Eq. 2.11) describe the trade-off between the number of steps $S$ and the total number of tokens processed $E = BS$ to reach a target loss $L$ as&lt;/p&gt;
+&lt;p&gt;$$
+\underbrace{\left(\frac{S}{S_{\min}}-1\right)}&lt;em&gt;{\text{Step overhead}}
+\underbrace{\left(\frac{E}{E&lt;/em&gt;{\min}}-1\right)}_{\text{Compute overhead}}
+= 1,
+$$&lt;/p&gt;
+&lt;p&gt;where $S_{\min}$ and $E_{\min}$ are the minimum number of steps and the minimum number of tokens needed to reach the same loss, respectively. When the two relative increases are equal, each is $1$, so $S = 2S_{\min}$ and $E = 2E_{\min}$. The batch size at this point is&lt;/p&gt;
+&lt;p&gt;$$
+B_{\mathrm{crit}}(L) = \frac{E}{S} = \frac{2E_{\min}(L)}{2S_{\min}(L)} = \frac{E_{\min}(L)}{S_{\min}(L)}.
+$$&lt;/p&gt;
+&lt;p&gt;Kaplan et al. repeat this comparison for different target losses $L$. For the two model sizes in Figure 10, they find a similar relationship between the target loss and the critical batch size.&lt;/p&gt;
+&lt;p&gt;$$
+B_{\mathrm{crit}}(L) \approx \frac{2 \times 10^8}{L^{1/0.21}}.
+$$&lt;/p&gt;
+&lt;p&gt;Interestingly, the critical batch size appears to depend more on the target training loss than on model size. The lower the target loss, the larger the critical batch size. Intuitively, as the loss decreases, the gradient signal can get weaker relative to the noise. Averaging over a larger batch then helps us estimate the gradient more accurately.&lt;/p&gt;
+&lt;p&gt;Since the critical batch size varies with the target loss, Kaplan et al. adjust their results after training to estimate how many steps and how much compute would have been required had the models been trained at the critical batch size. They first estimate the minimum number of steps $S_{\min}$ and the minimum compute $C_{\min}$ from the same training run.&lt;/p&gt;
+&lt;p&gt;$$
+S_{\min} = \frac{S}{1 + B_{\mathrm{crit}}(L)/B},
+\qquad
+C_{\min} = \frac{C}{1 + B/B_{\mathrm{crit}}(L)}.
+$$&lt;/p&gt;
+&lt;p&gt;Training at the critical batch size would require $2S_{\min}$ steps and $2C_{\min}$ compute.&lt;/p&gt;
+&lt;h3&gt;Fitting the scaling law&lt;/h3&gt;
+&lt;p&gt;Kaplan et al. train models of different sizes with a fixed batch size of $B = 2^{19}$ tokens and measure test loss throughout training. Figure 11 compares the same learning curves in two ways. Solid lines connect the observed test losses, while dotted lines show the predictions of the fitted scaling law after accounting for batch size.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Fixed compute (left).&lt;/strong&gt; For a given budget $C$, they compare each model at $S \approx C/(6NB)$. A larger model costs more per step, so it gets fewer updates. Each budget has an optimal model size.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Fixed training steps (right).&lt;/strong&gt; At the same step $S$, all models have seen the same number of tokens $BS$. Larger models generally achieve lower test loss, but they use more compute.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Using the adjusted step count $S_{\min}$, Kaplan et al. fit a single scaling law to the learning curves after learning rate warmup.&lt;/p&gt;
+&lt;p&gt;$$
+L(N,S_{\min}) = \left(\frac{N_c}{N}\right)^{0.077} + \left(\frac{S_c}{S_{\min}}\right)^{0.76},
+$$&lt;/p&gt;
+&lt;p&gt;where $N_c = 6.5 \times 10^{13}$ and $S_c = 2.1 \times 10^3$.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;How should we allocate a fixed compute budget?&lt;/h2&gt;
+&lt;p&gt;For each adjusted compute budget $C_{\min}$, Kaplan et al. identify the lowest test loss and the model size that achieves it. They fit two power laws to these points, then use the fits to derive how batch size and training steps scale.&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Fit the lowest test loss.&lt;/strong&gt; The fit gives $L_{\mathrm{opt}} \propto C_{\min}^{-0.050}$, the scaling law we saw in Figure 1.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Fit the optimal model size.&lt;/strong&gt; The blue dashed line in the left panel of Figure 14 gives $N_{\mathrm{opt}} \propto C_{\min}^{0.73}$.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Calculate the critical batch size.&lt;/strong&gt; Substituting the first fit into $B_{\mathrm{crit}} \propto L^{-4.8}$ gives $B_{\mathrm{crit}} \propto C_{\min}^{0.050 \times 4.8} = C_{\min}^{0.24}$.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Calculate the training steps.&lt;/strong&gt; Since $C_{\min} = 6N_{\mathrm{opt}}B_{\mathrm{crit}}S_{\min}$, we get $S_{\min} \propto C_{\min}^{1-0.73-0.24} = C_{\min}^{0.03}$.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Putting everything together, at the critical batch size ($C = 2C_{\min}$), we get&lt;/p&gt;
+&lt;p&gt;$$
+C \approx 6
+\underbrace{N}&lt;em&gt;{\propto C^{0.73}}
+\underbrace{B}&lt;/em&gt;{\propto C^{0.24}}
+\underbrace{S}_{\propto C^{0.03}}.
+$$&lt;/p&gt;
+&lt;p&gt;Kaplan et al. also derive the optimal allocation by minimizing $L(N,S_{\min})$ under a fixed compute budget. In Section 6.2, they report $N_{\mathrm{opt}} \propto C_{\min}^{0.71}$, close to the empirical fit of $N_{\mathrm{opt}} \propto C_{\min}^{0.73}$.&lt;/p&gt;
+&lt;p&gt;Fixing the target loss $L$ also fixes $B_{\mathrm{crit}}(L)$. Since $C_{\min}=6NB_{\mathrm{crit}}(L)S_{\min}$, minimizing compute reduces to&lt;/p&gt;
+&lt;p&gt;$$
+\begin{aligned}
+\min_{N,S_{\min}}\quad &amp;#x26; NS_{\min} \
+\text{subject to}\quad &amp;#x26;
+\left(\frac{N_c}{N}\right)^{\alpha_N}
++\left(\frac{S_c}{S_{\min}}\right)^{\alpha_S}=L.
+\end{aligned}
+$$&lt;/p&gt;
+&lt;p&gt;Solving this problem, Kaplan et al. report $N_{\mathrm{opt}}\propto C_{\min}^{0.71}$ (Eq. 6.5).&lt;/p&gt;
+&lt;p&gt;With a fixed compute budget, I’d consider training a larger model and stopping early instead of training a smaller one to convergence.&lt;/p&gt;
+&lt;h3&gt;Caveats&lt;/h3&gt;
+&lt;p&gt;Kaplan et al. point out that their scaling laws eventually contradict each other if we extrapolate them far enough (Section 6.3). Under the compute-optimal allocation, even if we use each token only once, the dataset size grows as $D \propto C^{0.27}$. Yet keeping the overfitting penalty constant would require $D \propto N^{0.74} \propto C^{0.54}$.&lt;/p&gt;
+&lt;p&gt;This means that even if we train for only one epoch, we may eventually suffer from overfitting as we scale up. At some point, the compute scaling law predicts a lower test loss than is achievable with the available data, suggesting that at least one of the scaling laws must break down.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;Appendix&lt;/h2&gt;
+&lt;h3&gt;Does model shape matter?&lt;/h3&gt;
+&lt;p&gt;To isolate the effect of Transformer shape, Kaplan et al. match the number of non-embedding parameters $N$ across models.
+My takeaway from Figure 5 is that at a fixed $N$, I have some flexibility in choosing the shape of the Transformer. I estimate that loss varies little within the following ranges:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Feed-forward ratio ($d_{\text{ff}}/d_{\text{model}}$): 1–4&lt;/li&gt;
+&lt;li&gt;Aspect ratio ($d_{\text{model}}/n_{\text{layer}}$): 16–256&lt;/li&gt;
+&lt;li&gt;Attention head dimension ($d_{\text{model}}/n_{\text{heads}}$): 16–128&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Why exclude embedding parameters?&lt;/h3&gt;
+&lt;p&gt;When embedding parameters are included, performance appears to depend strongly on the number of layers. However, when they are excluded, Transformers with two or more layers generally achieve similar performance at a fixed parameter count.
+Even for small experiments, I’d use at least two Transformer layers.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;References&lt;/h2&gt;</content:encoded><h:img src="undefined"/><enclosure url="undefined"/></item><item><title>Learning to tokenize (4): From LH-Net to H-Net</title><link>https://junoh-kang.github.io/blog/learning-to-tokenize-4</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/learning-to-tokenize-4</guid><pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;In this post, we’ll use clues from &lt;a href=&quot;https://www.cartesia.ai/blog/from-tokens-to-bytes-part-1#aside-how-does-this-compare-to-the-original-h-net&quot;&gt;Cartesia’s blog&lt;/a&gt; to explore how &lt;code&gt;H-Net&lt;/code&gt; differs from &lt;code&gt;LH-Net&lt;/code&gt;. Cartesia calls the original model &lt;code&gt;LH-Net&lt;/code&gt;, where the L stands for &lt;em&gt;lazy&lt;/em&gt; or &lt;em&gt;lookahead&lt;/em&gt;. &lt;code&gt;LH-Net&lt;/code&gt; marks a boundary &lt;strong&gt;after reading the first byte of the next chunk&lt;/strong&gt;. Cartesia’s description suggests that &lt;code&gt;H-Net&lt;/code&gt; closes the current chunk &lt;strong&gt;when it reads its last byte&lt;/strong&gt;. Let’s compare how the two models split the same passage.&lt;/p&gt;
 &lt;p&gt;| Observation | H-Net | LH-Net |
 | --- | --- | --- |
 | Whitespace | Spaces often end a chunk in this passage. | Spaces often start a chunk in this passage. |
