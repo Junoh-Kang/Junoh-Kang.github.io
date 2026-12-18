@@ -49,37 +49,6 @@
   padding-bottom: 2.5rem;
 }
 
-.highlight-card {
-  height: 100%;
-  text-align: center;
-  padding: 1.25rem 0.75rem;
-  border: 2px solid #cbd5e1;
-  border-radius: var(--border-radius);
-  background: var(--background-primary);
-  box-shadow: var(--shadow-sm);
-}
-
-.highlight-value {
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.2;
-  color: var(--primary-color);
-  font-variant-numeric: tabular-nums;
-}
-
-.highlight-value .of {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.highlight-label {
-  margin-top: 0.4rem;
-  color: var(--text-secondary);
-  font-size: 0.95rem;
-  line-height: 1.45;
-}
-
 /* Method */
 .method-block {
   margin-top: 2rem;
@@ -203,12 +172,6 @@
   margin: 1rem auto 0;
 }
 
-@media screen and (max-width: 768px) {
-  .highlight-value {
-    font-size: 1.7rem;
-  }
-}
-
 /* Keep hero sections at viewport width so wide tables scroll inside .table-container */
 .hero > .container {
   width: 100%;
@@ -269,15 +232,6 @@
   line-height: 1.65;
 }
 
-.replayability-def ul.conditions {
-  list-style: none;
-  margin: 0.25rem 0 1rem 0;
-}
-
-.replayability-def ul.conditions li {
-  margin: 0.5rem 0;
-}
-
 .cond-chip {
   display: inline-block;
   padding: 0.1em 0.6em;
@@ -292,15 +246,6 @@
   color: var(--primary-color);
   background: var(--background-accent);
   border: 1px solid var(--border-color);
-}
-
-.cond-link {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: -0.5rem 0 1rem;
-  color: var(--text-secondary);
-  font-size: 0.95rem;
 }
 
 .math-inline {
@@ -320,4 +265,176 @@
 
 .result-points li + li {
   margin-top: 0.4rem;
+}
+
+/* Requirement tag on each results summary card */
+.req-tag {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Replayability condition cards */
+.condition-card {
+  height: 100%;
+  padding: 1rem 1.25rem;
+  border: 2px solid #cbd5e1;
+  border-radius: var(--border-radius);
+  background: var(--background-primary);
+}
+
+.condition-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.condition-desc {
+  margin-top: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.condition-fig {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.75rem;
+}
+
+/* Reference-first inference pipeline: a gray strip, styled apart from the (a)-(c) panels */
+.pipeline-wrap {
+  margin: 0.5rem 0 1rem;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: var(--border-radius);
+  background: #e2e8f0;
+}
+
+.pipeline-label {
+  margin-bottom: 0.6rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.pipeline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.pipeline-step {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: var(--background-primary);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pipeline-arrow {
+  color: var(--text-secondary);
+}
+
+.method-intro {
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+  line-height: 1.65;
+}
+
+/* What each method component contributes to the three requirements */
+.contrib-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.contrib-list li + li {
+  margin-top: 0.4rem;
+}
+
+.contrib-list .cond-chip {
+  min-width: 8.5em;
+  text-align: center;
+}
+
+/* Results summary charts */
+.summary-card {
+  height: 100%;
+  padding: 1rem 1.25rem;
+  border: 2px solid #cbd5e1;
+  border-radius: var(--border-radius);
+  background: var(--background-primary);
+}
+
+.summary-fig {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+}
+
+.summary-desc {
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.summary-legend {
+  margin-top: 0.5rem;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.summary-legend .swatch {
+  display: inline-block;
+  width: 1.4em;
+  height: 0.9em;
+  margin-right: 0.35em;
+  border-radius: 3px;
+  vertical-align: -0.1em;
+}
+
+.summary-legend .swatch.base {
+  background: #cbd5e1;
+}
+
+.summary-legend .swatch.ours {
+  background: var(--primary-color);
+}
+
+.summary-legend .legend-note {
+  color: var(--text-secondary);
+}
+
+@media screen and (max-width: 768px) {
+  .pipeline {
+    flex-direction: column;
+  }
+
+  .pipeline-arrow {
+    transform: rotate(90deg);
+  }
+}
+
+.contrib-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.contrib-list .cond-chip {
+  flex: none;
+  margin-right: 0;
 }
