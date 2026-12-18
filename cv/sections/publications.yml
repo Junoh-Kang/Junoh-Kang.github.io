@@ -15,6 +15,8 @@ items:
         url: https://arxiv.org/abs/2609.35867
       - label: Project
         url: https://junoh-kang.github.io/projects/relobgen
+      - label: Code
+        url: https://github.com/Junoh-Kang/ReLOBGen
     visibility: public
 
   - id: kang2026probsiginv
