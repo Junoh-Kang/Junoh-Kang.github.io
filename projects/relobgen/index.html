@@ -146,9 +146,8 @@
       <div class="hero-body">
         <img class="paper-figure" src="static/images/rollout.svg" alt="Closed-loop market simulation with an LOB message generator and post-processing">
         <h2 class="subtitle teaser-caption">
-          In closed-loop market simulation, the LOB simulator uses each generated message <i>M</i><sub><i>t</i></sub> to update the current resting-order set from 𝒪<sub><i>t</i>&minus;1</sub> to 𝒪<sub><i>t</i></sub>, an operation we call <em>replay</em>.
-          Existing generators may produce messages that cannot be replayed and therefore require post-processing: correction, or rejection and resampling.
-          Post-processing can distort the distribution of replayed messages and increases inference cost.
+          In closed-loop market simulation, each generated message is <em>replayed</em> on the LOB simulator to update the book.
+          Existing generators may produce messages that cannot be replayed and fix them by correction or by rejection and resampling.
           <strong>ReLOBGen instead generates replayable messages by construction.</strong>
         </h2>
       </div>
@@ -156,29 +155,63 @@
   </section>
 
 
-  <!-- Highlights -->
-  <section class="section highlights-section">
+  <!-- Results summary: one panel per requirement -->
+  <section class="section highlights-section" id="results">
     <div class="container is-max-desktop">
-      <div class="columns is-centered highlights">
+      <h2 class="title is-3 has-text-centered">ReLOBGen improves all three requirements</h2>
+      <div class="columns summary-charts">
         <div class="column">
-          <div class="highlight-card">
-            <div class="highlight-value">100%</div>
-            <div class="highlight-label">replayability in 500-message rollouts<br>without correction or rejection</div>
+          <div class="summary-card">
+            <div class="req-tag">Validity</div>
+            <svg class="summary-fig" role="img" aria-label="Messages needing correction or rejection: LOBS5 39.2% vs ReLOBGen 0% on GOOG, 26.0% vs 0% on INTC" viewBox="0 0 528 250">
+              <text x="0" y="52" font-size="52" font-weight="800" fill="#1e3a8a">100%<tspan font-size="32"> replayable</tspan></text>
+              <text x="0" y="124" font-size="26" font-weight="700" fill="#334155">GOOG</text>
+              <rect x="88" y="92" width="314" height="26" rx="3" fill="#cbd5e1"/><text x="410" y="113" font-size="25" fill="#334155">39.2%</text>
+              <rect x="88" y="124" width="3" height="26" rx="3" fill="#1e3a8a"/><text x="99" y="145" font-size="25" fill="#334155">0%</text>
+              <text x="0" y="206" font-size="26" font-weight="700" fill="#334155">INTC</text>
+              <rect x="88" y="174" width="208" height="26" rx="3" fill="#cbd5e1"/><text x="304" y="195" font-size="25" fill="#334155">26.0%</text>
+              <rect x="88" y="206" width="3" height="26" rx="3" fill="#1e3a8a"/><text x="99" y="227" font-size="25" fill="#334155">0%</text>
+            </svg>
+            <div class="summary-desc">Messages needing correction or rejection</div>
           </div>
         </div>
         <div class="column">
-          <div class="highlight-card">
-            <div class="highlight-value">2.7&ndash;3.6&times;</div>
-            <div class="highlight-label">faster per replayed message<br>than the LOBS5 baseline</div>
+          <div class="summary-card">
+            <div class="req-tag">Efficiency</div>
+            <svg class="summary-fig" role="img" aria-label="Runtime per replayed message: LOBS5 602 ms vs ReLOBGen 227 ms on GOOG, 1216 ms vs 341 ms on INTC" viewBox="0 0 528 250">
+              <text x="0" y="52" font-size="52" font-weight="800" fill="#1e3a8a">2.7&ndash;3.6&times;<tspan font-size="32"> faster</tspan></text>
+              <text x="0" y="124" font-size="26" font-weight="700" fill="#334155">GOOG</text>
+              <rect x="88" y="92" width="155" height="26" rx="3" fill="#cbd5e1"/><text x="251" y="113" font-size="25" fill="#334155">602 ms</text>
+              <rect x="88" y="124" width="58" height="26" rx="3" fill="#1e3a8a"/><text x="154" y="145" font-size="25" fill="#334155">227 ms</text>
+              <text x="0" y="206" font-size="26" font-weight="700" fill="#334155">INTC</text>
+              <rect x="88" y="174" width="313" height="26" rx="3" fill="#cbd5e1"/><text x="409" y="195" font-size="25" fill="#334155">1216 ms</text>
+              <rect x="88" y="206" width="88" height="26" rx="3" fill="#1e3a8a"/><text x="184" y="227" font-size="25" fill="#334155">341 ms</text>
+            </svg>
+            <div class="summary-desc">Runtime per replayed message</div>
           </div>
         </div>
         <div class="column">
-          <div class="highlight-card">
-            <div class="highlight-value">35&ndash;49%</div>
-            <div class="highlight-label">lower distance to real distributions<br>than LOBS5, measured by LOB-Bench</div>
+          <div class="summary-card">
+            <div class="req-tag">Performance</div>
+            <svg class="summary-fig" role="img" aria-label="Overall unconditional L1 distance on LOB-Bench: LOBS5 0.27 vs ReLOBGen 0.17 on GOOG, 0.22 vs 0.11 on INTC" viewBox="0 0 528 250">
+              <text x="0" y="52" font-size="52" font-weight="800" fill="#1e3a8a">37&ndash;50%<tspan font-size="32"> lower distance</tspan></text>
+              <text x="0" y="124" font-size="26" font-weight="700" fill="#334155">GOOG</text>
+              <rect x="88" y="92" width="304" height="26" rx="3" fill="#cbd5e1"/><text x="400" y="113" font-size="25" fill="#334155">0.27</text>
+              <rect x="88" y="124" width="191" height="26" rx="3" fill="#1e3a8a"/><text x="287" y="145" font-size="25" fill="#334155">0.17</text>
+              <text x="0" y="206" font-size="26" font-weight="700" fill="#334155">INTC</text>
+              <rect x="88" y="174" width="248" height="26" rx="3" fill="#cbd5e1"/><text x="344" y="195" font-size="25" fill="#334155">0.22</text>
+              <rect x="88" y="206" width="124" height="26" rx="3" fill="#1e3a8a"/><text x="220" y="227" font-size="25" fill="#334155">0.11</text>
+            </svg>
+            <div class="summary-desc">Overall <i>L</i><sub>1</sub> distance to real data (LOB-Bench)</div>
           </div>
         </div>
       </div>
+      <p class="summary-legend">
+        <span class="swatch base"></span>LOBS5 (ref.-last) &nbsp;&nbsp;
+        <span class="swatch ours"></span>ReLOBGen &nbsp;&nbsp;
+        <span class="legend-note">&middot; 500-message rollouts on GOOG and INTC; lower is better. Details below.</span>
+      </p>
+
     </div>
   </section>
 
@@ -207,22 +240,78 @@
   </section>
 
 
-  <!-- Method -->
-  <section class="section" id="method">
+  <!-- Motivation: why a generated message can fail to replay -->
+  <section class="section" id="motivation">
     <div class="container is-max-desktop">
-      <h2 class="title is-3 has-text-centered">Method</h2>
+      <h2 class="title is-3 has-text-centered">Why can a generated message fail to replay?</h2>
       <div class="content replayability-def">
         <p>
           Each message <i>M</i><sub><i>t</i></sub> = (<i>E</i><sub><i>t</i></sub>, <i>R</i><sub><i>t</i></sub>, <i>X</i><sub><i>t</i></sub>) has three parts: an event, a reference order, and an event order.
-          An add event inserts the event order <i>X</i><sub><i>t</i></sub> into the resting-order set 𝒪<sub><i>t</i>&minus;1</sub> as a new resting order; any other event applies <i>X</i><sub><i>t</i></sub> to an existing resting order, the reference order <i>R</i><sub><i>t</i></sub>.
+          An add event inserts the event order <i>X</i><sub><i>t</i></sub> into the resting-order set 𝒪<sub><i>t</i>&minus;1</sub> as a new resting order; any other event, such as a cancellation or an execution, applies <i>X</i><sub><i>t</i></sub> to an existing resting order, the reference order <i>R</i><sub><i>t</i></sub>.
+          <i>M</i><sub><i>t</i></sub> is <strong>replayable</strong> if it satisfies both of the following conditions.
         </p>
-        <p><i>M</i><sub><i>t</i></sub> is <strong>replayable</strong> if it satisfies both of the following conditions:</p>
-        <ul class="conditions">
-          <li><span class="cond-chip">Reference eligibility</span> A non-add event references an eligible resting order: <span class="math-inline"><i>R</i><sub><i>t</i></sub> &isin; 𝒞<sub><i>t</i></sub>(<i>E</i><sub><i>t</i></sub>, 𝒪<sub><i>t</i>&minus;1</sub>) &sub; 𝒪<sub><i>t</i>&minus;1</sub></span>.</li>
-          <li><span class="cond-chip">Event-order compatibility</span> The event order is consistent with the event, the reference, and the current LOB.</li>
-        </ul>
-        <p>ReLOBGen guarantees both by construction, generating each message as event &rarr; reference order &rarr; event order.</p>
       </div>
+      <div class="columns condition-cards">
+        <div class="column">
+          <div class="condition-card">
+            <div class="condition-name">Reference eligibility</div>
+            <p class="condition-desc">A non-add event must reference an eligible resting order: <span class="math-inline"><i>R</i><sub><i>t</i></sub> &isin; 𝒞<sub><i>t</i></sub>(<i>E</i><sub><i>t</i></sub>, 𝒪<sub><i>t</i>&minus;1</sub>) &sub; 𝒪<sub><i>t</i>&minus;1</sub></span>.</p>
+            <svg class="condition-fig" role="img" aria-label="Reference eligibility: Cancel #17 points to an order in the book and is valid; Cancel #99 points to an order that is not in the book" viewBox="0 0 760 180">
+              <rect x="0" y="14" width="250" height="50" rx="10" fill="#dbeafe"/><text x="125" y="47" font-size="24" text-anchor="middle" fill="#1e3a8a" font-weight="700">Cancel #17</text>
+              <rect x="0" y="112" width="250" height="50" rx="10" fill="#fee2e2"/><text x="125" y="145" font-size="24" text-anchor="middle" fill="#b91c1c" font-weight="700">Cancel #99</text>
+              <rect x="480" y="0" width="276" height="180" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/><text x="618" y="30" font-size="20" text-anchor="middle" fill="#64748b">Resting orders</text>
+              <rect x="500" y="44" width="236" height="38" rx="6" fill="#f1f5f9"/><text x="618" y="71" font-size="22" text-anchor="middle" fill="#334155">#12</text>
+              <rect x="500" y="90" width="236" height="38" rx="6" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2"/><text x="618" y="117" font-size="22" text-anchor="middle" fill="#1e3a8a" font-weight="700">#17</text>
+              <rect x="500" y="136" width="236" height="38" rx="6" fill="#f1f5f9"/><text x="618" y="163" font-size="22" text-anchor="middle" fill="#334155">#21</text>
+              <path d="M262 39 C360 39 390 109 492 109" fill="none" stroke="#1e3a8a" stroke-width="3"/><path d="M482 101 L494 109 L482 117" fill="none" stroke="#1e3a8a" stroke-width="3"/>
+              <text x="350" y="27" font-size="28" fill="#1e3a8a" font-weight="800">&#10003;</text>
+              <path d="M262 137 H340" fill="none" stroke="#b91c1c" stroke-width="3" stroke-dasharray="6 6"/><text x="348" y="147" font-size="28" fill="#b91c1c" font-weight="800">&#10007;</text>
+            </svg>
+          </div>
+        </div>
+        <div class="column">
+          <div class="condition-card">
+            <div class="condition-name">Event-order compatibility</div>
+            <p class="condition-desc">The event order must be consistent with the event, the reference, and the current LOB.</p>
+            <svg class="condition-fig" role="img" aria-label="Event-order compatibility: order #17 has 30 shares left; cancelling 20 fits inside it, cancelling 50 runs past it" viewBox="0 0 760 180">
+              <text x="0" y="44" font-size="24" font-weight="700" fill="#334155">Order #17</text>
+              <rect x="190" y="18" width="276" height="38" rx="8" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2"/><text x="328" y="45" font-size="22" text-anchor="middle" fill="#1e3a8a" font-weight="700">30 shares left</text>
+              <text x="0" y="104" font-size="24" font-weight="700" fill="#1e3a8a">Cancel 20</text>
+              <rect x="190" y="78" width="184" height="38" rx="8" fill="#1e3a8a"/><text x="282" y="105" font-size="22" text-anchor="middle" fill="#ffffff" font-weight="700">20</text>
+              <text x="156" y="108" font-size="28" fill="#1e3a8a" font-weight="800">&#10003;</text>
+              <text x="0" y="164" font-size="24" font-weight="700" fill="#b91c1c">Cancel 50</text>
+              <rect x="190" y="138" width="460" height="38" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="2"/><text x="420" y="165" font-size="22" text-anchor="middle" fill="#b91c1c" font-weight="700">50</text>
+              <line x1="466" y1="8" x2="466" y2="180" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/>
+              <text x="156" y="168" font-size="28" fill="#b91c1c" font-weight="800">&#10007;</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="content replayability-def">
+        <p>
+          Existing generators do not enforce these conditions during generation.
+          They correct non-replayable messages heuristically or reject and resample them, which distorts the replayed message distribution and wastes computation.
+        </p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Method -->
+  <section class="section hero is-light" id="method">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3 has-text-centered">ReLOBGen: replayable by construction</h2>
+      <div class="pipeline-wrap">
+        <div class="pipeline-label">Reference-first inference</div>
+        <div class="pipeline" aria-label="Reference-first inference: generate event, select reference order, generate event order with constraints">
+          <div class="pipeline-step">Generate event <i>E</i><sub><i>t</i></sub></div>
+          <div class="pipeline-arrow"><i class="fas fa-arrow-right"></i></div>
+          <div class="pipeline-step">Select reference order <i>R</i><sub><i>t</i></sub></div>
+          <div class="pipeline-arrow"><i class="fas fa-arrow-right"></i></div>
+          <div class="pipeline-step">Generate event order <i>X</i><sub><i>t</i></sub> with constraints</div>
+        </div>
+      </div>
+      <p class="method-intro">Three components make this order work: (a) a message representation that places the reference first, (b) resting-order selection for <i>R</i><sub><i>t</i></sub>, and (c) inference-time masking for <i>X</i><sub><i>t</i></sub>.</p>
 
       <div class="method-block">
         <h3 class="title is-5"><span class="step-tag">a</span> Reference-first message representation</h3>
@@ -236,21 +325,29 @@
         <div class="column method-col-b">
           <div class="method-block">
             <h3 class="title is-5"><span class="step-tag">b</span> Resting-order selection</h3>
-            <div class="cond-link"><i class="fas fa-arrow-right"></i><span class="cond-chip">Reference eligibility</span></div>
             <img class="paper-figure" src="static/images/relobgen-reference-selection.svg" alt="Query-key scoring over cached resting-order keys">
             <p class="method-text">
               The reference is selected from eligible resting orders by scoring cached order keys against a context query.
             </p>
+            <ul class="contrib-list">
+              <li><span class="cond-chip">Replayability</span><span>Guarantees reference eligibility.</span></li>
+              <li><span class="cond-chip">Fast generation</span><span>Selects <i>R</i><sub><i>t</i></sub> in one step instead of decoding it token by token.</span></li>
+              <li><span class="cond-chip">Realism</span><span>Needs no correction, and learns which eligible order to reference.</span></li>
+            </ul>
           </div>
         </div>
         <div class="column method-col-c">
           <div class="method-block">
             <h3 class="title is-5"><span class="step-tag">c</span> Inference-time masking</h3>
-            <div class="cond-link"><i class="fas fa-arrow-right"></i><span class="cond-chip">Event-order compatibility</span></div>
             <img class="paper-figure" src="static/images/relobgen-field-masking.svg" alt="Validity mask applied to logits before sampling an event-order token">
             <p class="method-text">
               Invalid token values are masked given the selected reference and the market state.
             </p>
+            <ul class="contrib-list">
+              <li><span class="cond-chip">Replayability</span><span>Guarantees event-order compatibility.</span></li>
+              <li><span class="cond-chip">Fast generation</span><span>Fills fields with one valid value without a forward pass.</span></li>
+              <li><span class="cond-chip">Realism</span><span>Needs no correction or resampling.</span></li>
+            </ul>
           </div>
         </div>
       </div>
@@ -259,7 +356,7 @@
 
 
   <!-- Replayability and runtime -->
-  <section class="section hero is-light" id="replayability">
+  <section class="section" id="replayability">
     <div class="container is-max-desktop">
       <h2 class="title is-3 has-text-centered">Replayability and runtime</h2>
       <p class="table-caption is-above">
@@ -293,6 +390,37 @@
           </tbody>
         </table>
       </div>
+      <details class="more-results">
+        <summary>Transformer backbone (MarketGPT): 100% replayable and 2.3&ndash;3.1&times; faster on GOOG and JPM</summary>
+        <p class="table-caption is-above">
+          <strong>MarketGPT backbone: post-processing rates, replayability violations, and runtime.</strong>
+          500 rollouts per stock, each with 500 generated messages; the model is trained on January 2025 and tested on February 10&ndash;14, 2025.
+          Runtime is reported from the original timing runs as mean &plusmn; standard deviation.
+          Lower is better.
+        </p>
+        <div class="table-container">
+          <table class="table is-fullwidth results-table">
+            <thead>
+              <tr>
+                <th rowspan="2">Ticker</th>
+                <th rowspan="2">Method</th>
+                <th colspan="2" class="group">Post-processing</th>
+                <th colspan="2" class="group">Replayability violations</th>
+                <th colspan="2" class="group">Runtime (ms)</th>
+              </tr>
+              <tr>
+                <th>Correction</th><th>Rejection</th><th>Reference</th><th>Event-order</th><th>Per replayed msg.</th><th>Per attempt</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td rowspan="2" class="ticker">GOOG</td><td class="m">MarketGPT</td><td>26.7%</td><td>37.6%</td><td>64.1%</td><td>0.3%</td><td>782 &plusmn; 200</td><td>500 &plusmn; 80</td></tr>
+              <tr class="ours"><td class="m">ReLOBGen</td><td><b>0.0%</b></td><td><b>0.0%</b></td><td><b>0.0%</b></td><td><b>0.0%</b></td><td><b>254 &plusmn; 15</b></td><td><b>254 &plusmn; 15</b></td></tr>
+              <tr class="group-start"><td rowspan="2" class="ticker">JPM</td><td class="m">MarketGPT</td><td>38.5%</td><td>37.9%</td><td>76.3%</td><td>0.2%</td><td>514 &plusmn; 51</td><td>320 &plusmn; 15</td></tr>
+              <tr class="ours"><td class="m">ReLOBGen</td><td><b>0.0%</b></td><td><b>0.0%</b></td><td><b>0.0%</b></td><td><b>0.0%</b></td><td><b>225 &plusmn; 11</b></td><td><b>225 &plusmn; 11</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
       <div class="content result-points">
         <ul>
           <li><strong>100% replayable.</strong>
@@ -313,7 +441,7 @@
 
 
   <!-- Rollout realism -->
-  <section class="section" id="realism">
+  <section class="section hero is-light" id="realism">
     <div class="container is-max-desktop">
       <h2 class="title is-3 has-text-centered">Rollout realism</h2>
       <p class="table-caption is-above">
@@ -343,6 +471,34 @@
           </tbody>
         </table>
       </div>
+
+      <details class="more-results">
+        <summary>Transformer backbone (MarketGPT): overall <i>L</i><sub>1</sub> 0.21 &rarr; 0.09 on GOOG and 0.35 &rarr; 0.09 on JPM</summary>
+        <p class="table-caption is-above">
+          <strong>MarketGPT backbone: LOB-Bench metric-group summary of unconditional <i>L</i><sub>1</sub> distances.</strong>
+          Overall averages all 22 metrics, and each group column averages its metrics.
+          Lower is better.
+        </p>
+        <div class="table-container">
+          <table class="table is-fullwidth results-table">
+            <thead>
+              <tr>
+                <th rowspan="2">Ticker</th>
+                <th rowspan="2">Method</th>
+                <th rowspan="2">Overall</th>
+                <th colspan="6" class="group">Metric group</th>
+              </tr>
+              <tr><th>State</th><th>Times</th><th>Volumes</th><th>Depths</th><th>Levels</th><th>Trades</th></tr>
+            </thead>
+            <tbody>
+              <tr><td rowspan="2" class="ticker">GOOG</td><td class="m">MarketGPT</td><td>0.21</td><td>0.16</td><td>0.12</td><td>0.15</td><td>0.28</td><td>0.13</td><td>0.32</td></tr>
+              <tr class="ours"><td class="m">ReLOBGen</td><td><b>0.09</b></td><td><b>0.05</b></td><td><b>0.11</b></td><td><b>0.08</b></td><td><b>0.11</b></td><td><b>0.09</b></td><td><b>0.09</b></td></tr>
+              <tr class="group-start"><td rowspan="2" class="ticker">JPM</td><td class="m">MarketGPT</td><td>0.35</td><td>0.31</td><td>0.40</td><td>0.21</td><td>0.47</td><td>0.23</td><td>0.45</td></tr>
+              <tr class="ours"><td class="m">ReLOBGen</td><td><b>0.09</b></td><td><b>0.10</b></td><td><b>0.13</b></td><td><b>0.13</b></td><td><b>0.08</b></td><td><b>0.09</b></td><td><b>0.06</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
 
       <h3 class="title is-5 subsection-title">Market impact and error accumulation (GOOG)</h3>
       <img class="legend-img" src="static/images/dyn-legend.png" alt="Legend: Real, ReLOBGen, LOBS5 (ref.-last)">
