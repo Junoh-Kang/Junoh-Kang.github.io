@@ -1,5 +1,4 @@
-import type { AstroGlobal, ImageMetadata } from 'astro'
-import { getImage } from 'astro:assets'
+import type { AstroGlobal } from 'astro'
 import type { CollectionEntry } from 'astro:content'
 import rss from '@astrojs/rss'
 import type { Root } from 'mdast'
@@ -12,34 +11,46 @@ import { visit } from 'unist-util-visit'
 import { getListedBlogCollection, sortMDByDate } from 'astro-pure/server'
 import config from 'virtual:config'
 
-// Get dynamic import of images as a map collection
-const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/content/blog/**/*.{jpeg,jpg,png,gif,avif,webp}' // add more image formats if needed
-)
+const EXTERNAL_URL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
+
+const escapeXmlAttr = (value: string) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+
+const resolveRssImageUrl = (rawUrl: string, publishDate: Date, site: URL): string => {
+  const url = rawUrl.trim()
+  if (!url || EXTERNAL_URL.test(url)) return url
+  if (url.startsWith('/')) return new URL(url, site).href
+  const stamp = publishDate.toISOString().slice(0, 10).replaceAll('-', '')
+  return new URL(url, new URL(`/blog/post/${stamp}/`, site)).href
+}
+
+const buildCustomData = (post: CollectionEntry<'blog'>, site: URL): string | undefined => {
+  const parts: string[] = []
+  const rawHeroSrc =
+    typeof post.data.heroImage?.src === 'string'
+      ? post.data.heroImage.src
+      : post.data.heroImage?.src?.src
+  if (rawHeroSrc) {
+    const heroUrl = resolveRssImageUrl(rawHeroSrc, post.data.publishDate, site)
+    if (heroUrl) parts.push(`<h:img src="${escapeXmlAttr(heroUrl)}" />`)
+  }
+  if (post.data.updatedDate) {
+    parts.push(`<atom:updated>${post.data.updatedDate.toISOString()}</atom:updated>`)
+  }
+  return parts.length ? parts.join('\n') : undefined
+}
 
 const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
-  // Replace image links with the correct path
   function remarkReplaceImageLink() {
-    /**
-     * @param {Root} tree
-     */
-    return async (tree: Root) => {
-      const promises: Promise<void>[] = []
+    return (tree: Root) => {
       visit(tree, 'image', (node) => {
-        if (node.url.startsWith('/images')) {
-          node.url = `${site}${node.url.replace('/', '')}`
-        } else {
-          const imagePathPrefix = `/src/content/blog/${post.id}/${node.url.replace('./', '')}`
-          const promise = imagesGlob[imagePathPrefix]?.().then(async (res) => {
-            const imagePath = res?.default
-            if (imagePath) {
-              node.url = `${site}${(await getImage({ src: imagePath })).src.replace('/', '')}`
-            }
-          })
-          if (promise) promises.push(promise)
-        }
+        if (!node.url) return
+        node.url = resolveRssImageUrl(node.url, post.data.publishDate, site)
       })
-      await Promise.all(promises)
     }
   }
 
@@ -48,7 +59,7 @@ const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
     .use(remarkReplaceImageLink)
     .use(remarkRehype)
     .use(rehypeStringify)
-    .process(post.body)
+    .process(post.body ?? '')
 
   return String(file)
 }
@@ -66,20 +77,14 @@ const GET = async (context: AstroGlobal) => {
     // Contents
     title: config.title,
     description: config.description,
-    site: import.meta.env.SITE,
+    site: siteUrl,
     items: await Promise.all(
       allPostsByDate.map(async (post) => ({
         pubDate: post.data.publishDate,
         link: `/blog/${post.id}`,
         // `pubDate` intentionally stays on `publishDate` so aggregators do not re-flow an
         // edited post as new. `atom:updated` lets readers that support it detect the edit.
-        customData: `<h:img src="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />
-          <enclosure url="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />${
-            post.data.updatedDate
-              ? `
-          <atom:updated>${post.data.updatedDate.toISOString()}</atom:updated>`
-              : ''
-          }`,
+        customData: buildCustomData(post, siteUrl),
         content: await renderContent(post, siteUrl),
         ...post.data
       }))

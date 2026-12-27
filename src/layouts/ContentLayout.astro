@@ -28,6 +28,7 @@ const { meta, highlightColor, back = '/', ...props } = Astro.props
     </aside>
     <div
       id='sidebar-shade'
+      aria-hidden='true'
       class='fixed top-0 start-0 w-full h-full'
       style='display:none;background-color:#00000091;z-index:31'
     >
@@ -65,7 +66,10 @@ const { meta, highlightColor, back = '/', ...props } = Astro.props
   <BackToTop header='content-header' content='content'>
     <button
       slot='other-icons'
+      type='button'
       aria-label='Toggle sidebar'
+      aria-controls='sidebar'
+      aria-expanded='false'
       class='size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 md:hidden sm:size-12'
       id='sidebar-btn'
     >
@@ -75,38 +79,42 @@ const { meta, highlightColor, back = '/', ...props } = Astro.props
 </PageLayout>
 
 <script>
-  // Toggle sidebar visibility on button click
   const sidebarButton = document.getElementById('sidebar-btn')
   const sidebar = document.getElementById('sidebar')
-  const sidebarShade = document.getElementById('sidebar-shade') as HTMLElement
+  const sidebarShade = document.getElementById('sidebar-shade') as HTMLElement | null
 
-  if (sidebarShade) {
-    sidebarShade.addEventListener('click', () => {
-      toggleSidebar()
+  if (sidebar && sidebarShade && sidebarButton) {
+    const setSidebarOpen = (open: boolean, returnFocus = false) => {
+      sidebar.classList.toggle('show', open)
+      sidebarShade.style.display = open ? 'block' : 'none'
+      sidebarButton.setAttribute('aria-expanded', String(open))
+      if (!open && returnFocus) sidebarButton.focus()
+    }
+
+    sidebarButton.addEventListener('click', () => {
+      setSidebarOpen(!sidebar.classList.contains('show'))
+    })
+    sidebarShade.addEventListener('click', () => setSidebarOpen(false))
+    sidebar.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a, button')) setSidebarOpen(false)
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && sidebar.classList.contains('show')) {
+        setSidebarOpen(false, true)
+      }
+    })
+    window.matchMedia('(min-width: 768px)').addEventListener('change', (event) => {
+      if (event.matches && sidebar.classList.contains('show')) setSidebarOpen(false)
     })
   }
-
-  function toggleSidebar() {
-    if (sidebar && sidebar.classList.contains('show')) {
-      sidebar.classList.remove('show')
-      sidebarShade.style.display = 'none'
-    } else if (sidebar) {
-      sidebar.classList.add('show')
-      sidebarShade.style.display = 'block'
-    }
-  }
-
-  sidebarButton?.addEventListener('click', () => {
-    toggleSidebar()
-  })
 </script>
 <style>
-  @media (min-width: 769px) {
+  @media (min-width: 768px) {
     #sidebar-shade {
       display: none !important;
     }
   }
-  @media (max-width: 769px) {
+  @media (max-width: 767px) {
     aside.show {
       display: block !important;
       opacity: 1;

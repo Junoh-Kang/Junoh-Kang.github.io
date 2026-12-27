@@ -138,16 +138,12 @@ const toc = generateToc(headings)
         })
       })
 
-      // Initial first and listen to scroll event
-      if (this.classList.contains('post-toc')) {
-        this.updatePositionAndStyle()
-        window.addEventListener('resize', this.updatePositionAndStyle)
-        window.addEventListener('load', this.updatePositionAndStyle)
-        void document.fonts.ready.then(this.updatePositionAndStyle)
-      } else {
-        setInterval(this.updatePositionAndStyle, 100)
-      }
-      window.addEventListener('scroll', this.updatePositionAndStyle)
+      // Initial first and listen to scroll/layout events
+      this.updatePositionAndStyle()
+      window.addEventListener('scroll', this.updatePositionAndStyle, { passive: true })
+      window.addEventListener('resize', this.updatePositionAndStyle)
+      window.addEventListener('load', this.updatePositionAndStyle)
+      void document.fonts.ready.then(this.updatePositionAndStyle)
     }
   }
 
