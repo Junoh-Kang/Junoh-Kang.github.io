@@ -1,5 +1,5 @@
 ---
-title: "Scaling laws for language models (2): Hoffmann et al. (2022)"
+title: "Scaling laws for language models (2): Chinchilla (Hoffmann et al., 2022)"
 publishDate: '2026-12-27'
 tags: [llm]
 language: en
