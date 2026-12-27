@@ -1,4 +1,122 @@
-<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="/scripts/pretty-feed-v3.xsl" type="text/xsl"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:h="http://www.w3.org/TR/html4/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Junoh Kang</title><description>AI researcher working on generative models for images, video, and financial markets.</description><link>https://junoh-kang.github.io</link><item><title>Scaling laws for language models (1): Kaplan et al. (2020)</title><link>https://junoh-kang.github.io/blog/scaling-laws-in-llm-kaplan-2020</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/scaling-laws-in-llm-kaplan-2020</guid><pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;Recently, I started pretraining a limit order book (LOB) message generation model and found myself struggling with a few fundamental questions.&lt;/p&gt;
+<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="/scripts/pretty-feed-v3.xsl" type="text/xsl"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:h="http://www.w3.org/TR/html4/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Junoh Kang</title><description>AI researcher working on generative models for images, video, and financial markets.</description><link>https://junoh-kang.github.io</link><item><title>Scaling laws for language models (2): Hoffmann et al. (2022)</title><link>https://junoh-kang.github.io/blog/scaling-laws-in-llm-hoffmann-2022</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/scaling-laws-in-llm-hoffmann-2022</guid><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;In practice, the total training compute budget is often fixed in advance. This leads to a central question: &lt;em&gt;given a fixed FLOPs budget, how should we trade off model size and the number of training tokens?&lt;/em&gt; Equivalently,&lt;/p&gt;
+&lt;p&gt;$$
+N_{\mathrm{opt}}(C), D_{\mathrm{opt}}(C) = \operatorname*{arg,min}_{N, D \text{ s.t. } \mathrm{FLOPs}(N,D) = C} L(N, D),
+\tag{1}
+$$&lt;/p&gt;
+&lt;p&gt;where $N$ is the number of model parameters, $D$ is the number of training tokens, $C$ is the compute budget in FLOPs, and $L(N, D)$ is the final pre-training loss.&lt;/p&gt;
+&lt;p&gt;In &lt;a href=&quot;/blog/scaling-laws-in-llm-kaplan-2020&quot;&gt;Part 1&lt;/a&gt;, &lt;em&gt;Scaling Laws for Neural Language Models&lt;/em&gt;[1] concluded that most of any extra compute should go to larger models ($N_{\mathrm{opt}} \propto C^{0.73}$, $D_{\mathrm{opt}} \propto C^{0.27}$). In &lt;em&gt;Training Compute-Optimal Large Language Models&lt;/em&gt;[2]—better known as the Chinchilla paper—Hoffmann et al. (2022) revisit the same question and reach a different conclusion: &lt;strong&gt;model size and training tokens should scale in equal proportions&lt;/strong&gt; ($N_{\mathrm{opt}} \propto C^{0.5}$, $D_{\mathrm{opt}} \propto C^{0.5}$).&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;Estimating the optimal allocation&lt;/h2&gt;
+&lt;p&gt;All three methods in the paper share the same setup and four basic assumptions. Unlike Part 1, Hoffmann et al. include embedding layers in both parameter count $N$ and FLOPs (Appendix F; their exact FLOP count stays within $0.99\text{–}1.10\times$ of $6ND$ in Table A4).&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Power-law scaling.&lt;/strong&gt; Optimal allocation follows $N_{\mathrm{opt}} \propto C^a$ and $D_{\mathrm{opt}} \propto C^b$, ignoring potential curvature at large scales.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Single-epoch regime (infinite data).&lt;/strong&gt; Training data is not repeated, so smoothed training loss approximates test loss.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Cosine LR scheduling.&lt;/strong&gt; Each run decays the learning rate to $0.1\times$ its peak over a cosine cycle matched to its training length.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Heuristic auxiliary hyperparameters.&lt;/strong&gt; Batch size, peak learning rate, optimizer, and model shape are set via heuristics rather than jointly tuned.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Under these assumptions, Hoffmann et al. estimate $N_{\mathrm{opt}}(C)$ and $D_{\mathrm{opt}}(C)$ in three ways—fixing $N$ and varying $D$, fixing $C$ and varying $N$, and fitting $L(N, D)$ directly—all converging on roughly equal scaling.&lt;/p&gt;
+&lt;h3&gt;Approach 1: Fix model sizes and vary training tokens&lt;/h3&gt;
+&lt;p&gt;The first approach fixes a family of model sizes (from 70M to over 10B parameters) and trains each model size $N$ over four different token horizons $D^{(N)}_1, \dots, D^{(N)}_4$ spanning a 16× range. For every run, the cosine learning rate schedule (decaying to $0.1\times$ peak LR) is matched to that run&apos;s training horizon.&lt;/p&gt;
+&lt;p&gt;After smoothing and interpolating each loss curve against FLOPs, Hoffmann et al. evaluate 1,500 logarithmically spaced FLOP budgets $C$ and extract the minimal-loss envelope across all runs:&lt;/p&gt;
+&lt;p&gt;$$
+(N_{\mathrm{opt}}(C), D_{\mathrm{opt}}(C)) = \operatorname*{arg,min}_{(N, D) \in \text{runs}:; \mathrm{FLOPs}(N, D) = C} L(N, D).
+$$&lt;/p&gt;
+&lt;p&gt;Notably, every point selected on this envelope falls within the &lt;strong&gt;last 15% of its training run&lt;/strong&gt; (p. 5, Footnote 4)—suggesting that a cosine schedule should finish decaying near the target horizon to sit on the optimal frontier. Fitting power laws to the envelope points yields&lt;/p&gt;
+&lt;p&gt;$$
+N_{\mathrm{opt}}(C) \propto C^{0.50}, \qquad D_{\mathrm{opt}}(C) \propto C^{0.50}.
+$$&lt;/p&gt;
+&lt;h3&gt;Approach 2: IsoFLOP profiles&lt;/h3&gt;
+&lt;p&gt;Instead of taking intermediate points along training curves, the second approach fixes &lt;strong&gt;9 FLOP budgets&lt;/strong&gt; $C \in [6 \times 10^{18}, 3 \times 10^{21}]$ and varies model size $N$ up to 16B parameters. For each $(C, N)$, the token count $D$ is determined by $\mathrm{FLOPs}(N, D) = C$, the cosine cycle length is matched directly to $D$, and only the &lt;strong&gt;final smoothed training loss&lt;/strong&gt; $L_{\mathrm{final}}(N; C)$ is recorded.&lt;/p&gt;
+&lt;p&gt;Plotting $L_{\mathrm{final}}(N; C)$ against $\log N$ for each fixed budget produces a clear U-shaped valley: models that are too small lack capacity, while models that are too large see too few tokens. Fitting a parabola to each valley gives $N_{\mathrm{opt}}(C) = \operatorname*{arg,min}&lt;em&gt;N L&lt;/em&gt;{\mathrm{final}}(N; C)$ and its corresponding $D_{\mathrm{opt}}(C)$. Fitting power laws across the 9 budgets yields&lt;/p&gt;
+&lt;p&gt;$$
+N_{\mathrm{opt}}(C) \propto C^{0.49}, \qquad D_{\mathrm{opt}}(C) \propto C^{0.51}.
+$$&lt;/p&gt;
+&lt;p&gt;Repeating the same IsoFLOP analysis on C4 ($a = 0.50, b = 0.50$) and GitHub code ($a = 0.53, b = 0.47$) gives nearly identical exponents (Appendix C, Table A2).&lt;/p&gt;
+&lt;h3&gt;Approach 3: Fit a parametric loss function&lt;/h3&gt;
+&lt;p&gt;The third approach fits a single parametric model to all final losses from Approaches 1 and 2, then derives the compute-optimal frontier analytically:&lt;/p&gt;
+&lt;p&gt;$$
+\hat{L}(N, D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}.
+\tag{2}
+$$&lt;/p&gt;
+&lt;p&gt;Following a risk decomposition (Appendix D.2), $E$ represents the irreducible entropy of natural text, $A/N^{\alpha}$ captures finite-capacity approximation error, and $B/D^{\beta}$ captures finite-data (single-epoch) optimization error. Compared with Approaches 1 and 2, this adds two extra assumptions: the $N$- and $D$-dependent errors separate &lt;strong&gt;additively with no interaction term&lt;/strong&gt; (motivated by dimension-free SGD convergence rates), and the analytical frontier below uses the &lt;strong&gt;$C \approx 6ND$&lt;/strong&gt; approximation.&lt;/p&gt;
+&lt;p&gt;Hoffmann et al. fit $(E, A, B, \alpha, \beta)$ via L-BFGS by minimizing the Huber loss ($\delta = 10^{-3}$) on log loss:&lt;/p&gt;
+&lt;p&gt;$$
+\min_{E, A, B, \alpha, \beta} \sum_{i} \operatorname{Huber}_{\delta}!\left(\log \hat{L}(N_i, D_i) - \log L_i\right),
+\tag{3}
+$$&lt;/p&gt;
+&lt;p&gt;which gives (Appendix D.2, Eq. 10)&lt;/p&gt;
+&lt;p&gt;$$
+\hat{L}(N, D) = 1.69 + \frac{406.4}{N^{0.34}} + \frac{410.7}{D^{0.28}}.
+$$&lt;/p&gt;
+&lt;p&gt;Minimizing $\hat{L}(N, D)$ subject to $C \approx 6ND$ yields closed-form power laws:&lt;/p&gt;
+&lt;p&gt;$$
+N_{\mathrm{opt}}(C) = G\left(\frac{C}{6}\right)^a,
+\qquad
+D_{\mathrm{opt}}(C) = G^{-1}\left(\frac{C}{6}\right)^b,
+\tag{4}
+$$&lt;/p&gt;
+&lt;p&gt;where $G = \left(\frac{\alpha A}{\beta B}\right)^{1/(\alpha + \beta)}$, $a = \frac{\beta}{\alpha + \beta}$, and $b = \frac{\alpha}{\alpha + \beta}$.&lt;/p&gt;
+&lt;p&gt;Substituting $D = C/(6N)$ into $\hat{L}(N, D)$ gives&lt;/p&gt;
+&lt;p&gt;$$
+\hat{L}(N) = E + A N^{-\alpha} + B \left(\frac{6N}{C}\right)^{\beta}.
+$$&lt;/p&gt;
+&lt;p&gt;Setting $\frac{d\hat{L}}{dN} = 0$ balances the marginal effects of model size and training tokens ($\alpha A N^{-\alpha} = \beta B D^{-\beta}$):&lt;/p&gt;
+&lt;p&gt;$$
+-\alpha A N^{-\alpha - 1} + \beta B \left(\frac{6}{C}\right)^{\beta} N^{\beta - 1} = 0
+\implies
+N^{\alpha + \beta} = \frac{\alpha A}{\beta B}\left(\frac{C}{6}\right)^{\beta}.
+$$&lt;/p&gt;
+&lt;p&gt;Raising both sides to $1/(\alpha + \beta)$ gives $N_{\mathrm{opt}}(C) = G(C/6)^a$ with $a = \beta/(\alpha + \beta)$, and substituting into $D = C/(6N)$ gives $D_{\mathrm{opt}}(C) = G^{-1}(C/6)^b$ with $b = \alpha/(\alpha + \beta)$.&lt;/p&gt;
+&lt;p&gt;In Table 2, this fit yields&lt;/p&gt;
+&lt;p&gt;$$
+N_{\mathrm{opt}}(C) \propto C^{0.46}, \qquad D_{\mathrm{opt}}(C) \propto C^{0.54}.
+$$&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;Optimal allocation&lt;/h2&gt;
+&lt;p&gt;The table below summarizes the scaling exponents from all three approaches (Table 2) alongside their projections at the compute budget of Gopher[3]—DeepMind&apos;s 280B-parameter model trained on 300B tokens (Figures 2–4, $5.76 \times 10^{23}$ FLOPs).&lt;/p&gt;
+&lt;p&gt;| Method | $a$ ($N_{\mathrm{opt}} \propto C^a$) | $b$ ($D_{\mathrm{opt}} \propto C^b$) | Gopher budget ($N_{\mathrm{opt}}$ / $D_{\mathrm{opt}}$) |
+|:---|---:|---:|---:|
+| 1. Minimum over training curves | 0.50 | 0.50 | 67B / 1.5T |
+| 2. IsoFLOP profiles | 0.49 | 0.51 | 63B / 1.4T |
+| 3. Parametric loss fit | 0.46 | 0.54 | 40B / — |
+| Kaplan et al. (2020) | 0.73 | 0.27 | — |&lt;/p&gt;
+&lt;p&gt;For Approaches 1 and 2, equal scaling ($a \approx b \approx 0.5$) implies a roughly constant ratio of &lt;strong&gt;~20 training tokens per parameter&lt;/strong&gt; (Table 3).&lt;/p&gt;
+&lt;p&gt;Approach 3 predicts a smaller $N_{\mathrm{opt}}$ (40B vs. 63–67B) because the Huber loss down-weights noisier low-FLOP runs ($C \le 10^{21}$), placing more weight on the larger-scale, slightly curved frontier.&lt;/p&gt;
+&lt;p&gt;Hoffmann et al. point to two main experimental differences behind the shift from $N_{\mathrm{opt}} \propto C^{0.73}$ to roughly $N_{\mathrm{opt}} \propto C^{0.5}$.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Fixed learning rate schedule.&lt;/strong&gt; In Part 1, Kaplan et al.&apos;s default setup used a fixed cosine decay schedule over 250k steps of 512 sequences × 1,024 tokens (roughly 130B tokens) across models. Hoffmann et al. vary cosine cycle length from 1× to 5× the target step count (decaying to $0.1\times$ peak LR, Appendix B) and find that approximately matching the schedule length to the number of training tokens yields the lowest final loss, while overshooting by more than 25% clearly degrades performance (Figure A1).&lt;/p&gt;
+&lt;p&gt;In Hoffmann et al.&apos;s interpretation, reading intermediate losses at $D_0 \ll 130\text{B}$ along a fixed 130B-token schedule overestimates the loss achievable with a schedule tailored to $D_0$, underestimating the effectiveness of training on fewer tokens and tilting the fitted scaling toward larger models over more data.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Model scale and frontier curvature.&lt;/strong&gt; Many runs in Kaplan et al. had fewer than 100M parameters, whereas most runs in Hoffmann et al. exceed 500M parameters and reach up to 16B. Hoffmann et al. also observe slight concavity in $\log N_{\mathrm{opt}}$ along the FLOP-loss frontier (Appendix E), meaning extrapolations from very small models can overestimate optimal model size at larger compute budgets.&lt;/p&gt;
+&lt;h3&gt;Validating with Chinchilla&lt;/h3&gt;
+&lt;p&gt;To test these predictions at scale, Hoffmann et al. train &lt;strong&gt;Chinchilla&lt;/strong&gt; (70B parameters, 1.4T tokens—the upper end of the 40–70B range) using the same training compute budget as Gopher (280B parameters, 300B tokens). Across language modeling and downstream benchmarks, the 4× smaller model consistently outperforms Gopher while also cutting fine-tuning and inference cost.&lt;/p&gt;
+&lt;p&gt;| Benchmark | Gopher (280B, 300B) | Chinchilla (70B, 1.4T) |
+|:---|---:|---:|
+| WikiText-103 (ppl ↓) | 7.75 | 7.16 |
+| MMLU (5-shot, 57 tasks) | 60.0% | 67.6% |
+| BIG-bench (62 tasks) | 54.4% | 65.1% |
+| LAMBADA (0-shot) | 74.5% | 77.4% |
+| RACE-h (few-shot) | 71.6% | 82.3% |&lt;/p&gt;
+&lt;p&gt;The comparison is not strictly isolated to $(N, D)$: Chinchilla also switches from Adam to AdamW, keeps a float32 weight copy in the distributed optimizer state, removes NFKC normalization from the SentencePiece tokenizer, and adjusts MassiveText subset sampling (Section 4.1, Appendix G). Hoffmann et al. show in Appendix G that AdamW and the higher-precision optimizer state do improve loss on their own, though the 4× parameter reduction with 4.7× more tokens remains the primary shift.&lt;/p&gt;
+&lt;hr&gt;
+&lt;h2&gt;Takeaways&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Scale $N$ and $D$ at roughly the same rate.&lt;/strong&gt; Rule of thumb: &lt;strong&gt;~20 training tokens per parameter&lt;/strong&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Use IsoFLOP profiles in new settings.&lt;/strong&gt; Fixing several small compute budgets and fitting parabolas to final losses (Approach 2) is a clean, reproducible way to estimate scaling laws for a new domain.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Learning rate decay matters.&lt;/strong&gt; Match the cosine decay schedule to the training length; overshooting by more than 25% clearly degrades final loss.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;We may need an even smaller $N$ in practice.&lt;/strong&gt;
+&lt;ul&gt;
+&lt;li&gt;At larger compute budgets, concavity in $\log N_{\mathrm{opt}}$ suggests scaling $D$ slightly faster than $N$.&lt;/li&gt;
+&lt;li&gt;Eq. (1) minimizes pre-training FLOPs only; accounting for inference cost further favors smaller models trained on more tokens.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Caveats&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Single-epoch assumption.&lt;/strong&gt; The scaling analysis assumes less than one epoch of data and leaves the multi-epoch regime unmodeled.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Other domains remain untested.&lt;/strong&gt; Beyond MassiveText, the paper checks C4 and GitHub code (Appendix C), but the exact ratio (such as ~20 tokens per parameter) is not verified for other modalities or domains.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Cosine schedules require knowing the training length upfront.&lt;/strong&gt; Because the decay horizon must roughly match the target token count (Appendix D.1, Footnote 10), extending a completed run later is awkward once the learning rate has already decayed.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr&gt;
+&lt;h2&gt;References&lt;/h2&gt;</content:encoded><h:img src="undefined"/><enclosure url="undefined"/></item><item><title>Scaling laws for language models (1): Kaplan et al. (2020)</title><link>https://junoh-kang.github.io/blog/scaling-laws-in-llm-kaplan-2020</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/scaling-laws-in-llm-kaplan-2020</guid><pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;Recently, I started pretraining a limit order book (LOB) message generation model and found myself struggling with a few fundamental questions.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Given a fixed parameter budget, how should I choose the depth and width of the model?&lt;/li&gt;
 &lt;li&gt;How should I choose the batch size and learning rate?&lt;/li&gt;
