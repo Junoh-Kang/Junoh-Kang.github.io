@@ -45,6 +45,22 @@ function textOf(node: Element): string {
   return out
 }
 
+// Keep math in TOC labels without changing existing fragment IDs generated from SVG headings.
+const mathLabels = new WeakMap<Element, string>()
+
+export function restoreMathLabels() {
+  return (tree: Root, file: { data: Record<string, unknown> }) => {
+    const labels: Record<string, string> = {}
+    visit(tree, 'element', (node: Element) => {
+      const label = mathLabels.get(node)
+      if (label && node.properties.id) labels[String(node.properties.id)] = label
+    })
+    // Astro can collect headings again after user plugins in dev.
+    const astro = file.data.astro as { frontmatter?: Record<string, unknown> } | undefined
+    if (astro?.frontmatter && Object.keys(labels).length) astro.frontmatter.mathHeadingLabels = labels
+  }
+}
+
 export default function rehypeMathjax4() {
   return async (tree: Root, file: { path?: string }) => {
     const targets: { node: Element; parent: Element | Root; index: number; display: boolean }[] =
@@ -69,6 +85,13 @@ export default function rehypeMathjax4() {
     })
 
     if (!targets.length) return
+
+    visit(tree, 'element', (node: Element) => {
+      if (!/^h[1-6]$/.test(node.tagName)) return
+      visit(node, 'element', (child: Element) => {
+        if (classList(child).includes('math-inline')) mathLabels.set(node, textOf(node))
+      })
+    })
 
     const MathJax = await getMathJax()
     MathJax.texReset()

@@ -6,17 +6,18 @@ import TOCHeading from './TOCHeading.astro'
 
 interface Props {
   headings: MarkdownHeading[]
+  label?: string
   class?: string
   id?: string
 }
 
-const { headings, class: className, ...props } = Astro.props
+const { headings, label = 'TABLE OF CONTENTS', class: className, ...props } = Astro.props
 
 const toc = generateToc(headings)
 ---
 
 <toc-heading class={className} {...props}>
-  <h2 class='font-medium'>TABLE OF CONTENTS</h2>
+  <h2 class='font-medium'>{label}</h2>
   <ul class='mt-4'>
     {toc.map((heading) => <TOCHeading heading={heading} />)}
   </ul>
@@ -61,7 +62,22 @@ const toc = generateToc(headings)
       this.headings = this.headings.filter((h) => slugs.has(h.id))
     }
 
+    updatePostSection() {
+      const marker = Math.min(120, window.innerHeight * 0.25)
+      const atEnd = window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+      let active: string | undefined
+      for (const heading of this.headings) {
+        if (!atEnd && heading.getBoundingClientRect().top > marker) break
+        active = heading.id
+      }
+      for (const { element, slug } of this.tocLinks) {
+        element.classList.toggle('highlight', slug === active)
+      }
+    }
+
     updatePositionAndStyle = () => {
+      if (this.classList.contains('post-toc')) return this.updatePostSection()
       const windowHeight = window.innerHeight
       const pageOffset =
         window.scrollY - ((document.querySelector('#content') as HTMLElement)?.offsetTop || 0)
@@ -123,7 +139,14 @@ const toc = generateToc(headings)
       })
 
       // Initial first and listen to scroll event
-      setInterval(this.updatePositionAndStyle, 100)
+      if (this.classList.contains('post-toc')) {
+        this.updatePositionAndStyle()
+        window.addEventListener('resize', this.updatePositionAndStyle)
+        window.addEventListener('load', this.updatePositionAndStyle)
+        void document.fonts.ready.then(this.updatePositionAndStyle)
+      } else {
+        setInterval(this.updatePositionAndStyle, 100)
+      }
       window.addEventListener('scroll', this.updatePositionAndStyle)
     }
   }

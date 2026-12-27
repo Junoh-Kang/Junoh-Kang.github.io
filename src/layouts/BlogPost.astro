@@ -44,7 +44,10 @@ const showPostFooter = false
 // TOC lists only the post's top heading level (usually ##), without nested subsections
 const sectionHeadings = headings.filter((h) => h.slug !== 'footnote-label')
 const topDepth = Math.min(...sectionHeadings.map((h) => h.depth))
-const tocHeadings = sectionHeadings.filter((h) => h.depth === topDepth)
+const mathLabels = remarkPluginFrontmatter.mathHeadingLabels as Record<string, string> | undefined
+const tocHeadings = sectionHeadings
+  .filter((h) => h.depth === topDepth)
+  .map(h => mathLabels && Object.hasOwn(mathLabels, h.slug) ? { ...h, text: mathLabels[h.slug] } : h)
 
 // The supplied posts exclude drafts in production; keep the visibility rule explicit here too.
 const seriesPosts = data.series
@@ -70,11 +73,10 @@ const hasThumb = !!slidePost?.filePath && existsSync(join(dirname(slidePost.file
   back='/blog'
 >
   <Fragment slot='sidebar'>
-    {!!tocHeadings.length && <TOC headings={tocHeadings} />}
+    {!!tocHeadings.length && <TOC class='post-toc' label='On this page' headings={tocHeadings} />}
     {seriesPosts.length > 1 && (
       <nav aria-label={`${data.series} series`} class='series-nav' data-pagefind-ignore>
-        <h2 class='series-eyebrow'>Series</h2>
-        <p class='series-title'>{data.series}</p>
+        <h2 class='series-eyebrow'>In this series</h2>
         <ol role='list'>
           {seriesPosts.map((entry, index) => {
             const prefix = `${data.series} (${entry.data.seriesOrder}): `
@@ -121,65 +123,136 @@ const hasThumb = !!slidePost?.filePath && existsSync(join(dirname(slidePost.file
 
 {config.integ.mediumZoom.enable && <MediumZoom />}
 
-<style>
-  .series-nav {
-    margin: 3rem 0.25rem 1rem 0;
-    padding: 1rem;
-    border: 1px solid hsl(var(--border) / 0.65);
-    border-radius: 0.875rem;
-    background: hsl(var(--muted) / 0.3);
+<script>
+  const header = document.querySelector<HTMLElement>('header-component')
+  const content = document.getElementById('content')
+  if (header && content) {
+    const updateProgress = () => {
+      const rect = content.getBoundingClientRect()
+      const start = header.offsetHeight
+      const range = rect.height - (window.innerHeight - start)
+      const progress = range > 0
+        ? Math.max(0, Math.min(1, (start - rect.top) / range))
+        : Number(rect.bottom <= window.innerHeight)
+      header.style.setProperty('--reading-progress', String(progress))
+    }
+    updateProgress()
+    window.addEventListener('scroll', updateProgress, { passive: true })
+    window.addEventListener('resize', updateProgress)
+    window.addEventListener('pageshow', updateProgress)
+    const observer = new ResizeObserver(updateProgress)
+    observer.observe(content)
+    observer.observe(header)
   }
+</script>
+
+<style>
+  :global(header-component.header-bar::after) {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 100vw;
+    height: 2px;
+    pointer-events: none;
+    background: hsl(var(--primary));
+    transform-origin: left;
+    transform: translateX(-50%) scaleX(var(--reading-progress, 0));
+  }
+
+  :global(toc-heading.post-toc) {
+    display: block;
+    margin-right: 0.25rem;
+  }
+  :global(.post-toc > h2),
   .series-eyebrow {
-    font-size: 0.65rem;
+    font-family: inherit;
     font-weight: 600;
-    letter-spacing: 0.14em;
     color: hsl(var(--muted-foreground));
   }
-  .series-title {
-    margin: 0.5rem 0 1rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-wrap: balance;
+  :global(.post-toc > h2),
+  .series-eyebrow {
+    font-size: 0.65625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  :global(.post-toc > ul) {
+    counter-reset: section-number;
+    margin-top: 0.625rem;
+    padding: 0;
+    list-style: none;
+  }
+  :global(.post-toc a.toc-item) {
+    margin: 0;
+    position: relative;
+    padding: 0.3125rem 0 0.3125rem 1.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: hsl(var(--foreground) / 0.72);
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+    transition: none;
+  }
+  :global(.post-toc a.toc-item:not([href="#appendix"], [href="#references"])) {
+    counter-increment: section-number;
+  }
+  :global(.post-toc a.toc-item:not([href="#appendix"], [href="#references"])::before) {
+    content: counter(section-number, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 0.4125rem;
+  }
+  :global(.post-toc .relative > span) {
+    display: none;
+  }
+  :global(.post-toc a.toc-item.highlight) {
+    font-weight: 500;
+  }
+  :global(.post-toc a.toc-item:hover),
+  :global(.post-toc a.toc-item.highlight) {
+    color: hsl(var(--primary));
+    background: transparent;
+  }
+  :global(.post-toc ~ .series-nav) {
+    margin-top: 2.5rem;
+    border-top: 1px solid hsl(var(--border));
+    padding-top: 2rem;
+  }
+  .series-nav {
+    margin: 0 0.25rem 1rem 0;
   }
   .series-nav ol {
-    display: grid;
-    gap: 0.25rem;
     list-style: none;
     padding: 0;
-    margin: 0 -0.5rem;
-  }
-  .series-nav li {
-    list-style: none;
+    margin: 0.625rem 0 0;
   }
   .series-nav li::marker {
     content: '';
   }
   .series-nav a {
     display: grid;
-    grid-template-columns: 1.25rem minmax(0, 1fr);
+    grid-template-columns: 1rem minmax(0, 1fr);
     gap: 0.5rem;
-    padding: 0.65rem 0.5rem;
-    border-radius: 0.5rem;
-    font-size: 0.8125rem;
-    line-height: 1.55;
+    padding: 0.4rem 0;
+    font-size: 0.78125rem;
+    line-height: 1.5;
     color: hsl(var(--muted-foreground));
     overflow-wrap: anywhere;
-    transition: background-color 150ms, color 150ms;
   }
   .series-number {
     padding-top: 0.1rem;
+  }
+  :global(.post-toc a.toc-item::before),
+  .series-number {
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
-    opacity: 0.65;
+    color: hsl(var(--muted-foreground) / 0.8);
   }
-  .series-nav a:hover {
-    background: hsl(var(--muted) / 0.7);
-    color: hsl(var(--foreground));
+  .series-nav a:hover,
+  .series-nav a[aria-current='page'] {
+    color: hsl(var(--primary));
   }
   .series-nav a[aria-current='page'] {
-    background: hsl(var(--primary) / 0.08);
-    color: hsl(var(--primary));
     font-weight: 500;
   }
   .series-nav a:focus-visible {

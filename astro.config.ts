@@ -7,7 +7,7 @@ import remarkMath from 'remark-math'
 
 // Local integrations
 import rehypeAutolinkHeadings from './src/plugins/rehype-auto-link-headings.ts'
-import rehypeMathjax4 from './src/plugins/rehype-mathjax4.ts'
+import rehypeMathjax4, { restoreMathLabels } from './src/plugins/rehype-mathjax4.ts'
 import blogAssets from './src/integrations/blog-assets.ts'
 // Shiki
 import {
@@ -104,6 +104,7 @@ export default defineConfig({
     rehypePlugins: [
       rehypeMathjax4,
       rehypeHeadingIds,
+      restoreMathLabels,
       [
         rehypeAutolinkHeadings,
         {
