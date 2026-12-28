@@ -1,5 +1,5 @@
 ---
-title: "Scaling laws for language models (3): Constrained data"
+title: "Scaling laws for language models (3): Data-constrained regime"
 publishDate: '2026-12-27'
 tags: [llm]
 language: en
