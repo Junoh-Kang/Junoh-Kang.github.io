@@ -1,4 +1,50 @@
-<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="/scripts/pretty-feed-v3.xsl" type="text/xsl"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:h="http://www.w3.org/TR/html4/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Junoh Kang</title><description>AI researcher working on generative models for images, video, and financial markets.</description><link>https://junoh-kang.github.io</link><item><title>Scaling laws for language models (3): Data-constrained regime</title><link>https://junoh-kang.github.io/blog/scaling-laws-in-llm-data-constrained-training</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/scaling-laws-in-llm-data-constrained-training</guid><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;As a PhD student, I’m almost always short on compute. However, after talking with many researchers at NeurIPS 2026, I realized the importance of understanding how to train models with abundant compute. In such settings, the availability of high-quality data can become a bottleneck.&lt;/p&gt;
+<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="/scripts/pretty-feed-v3.xsl" type="text/xsl"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:h="http://www.w3.org/TR/html4/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Junoh Kang</title><description>AI researcher working on generative models for images, video, and financial markets.</description><link>https://junoh-kang.github.io</link><item><title>Muon: A new optimizer for neural networks</title><link>https://junoh-kang.github.io/blog/muon</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/muon</guid><pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;At NeurIPS, I noticed that &lt;a href=&quot;https://kellerjordan.github.io/posts/muon/&quot;&gt;Muon&lt;/a&gt; was getting a lot of attention as an optimizer for LLM pretraining. In &lt;em&gt;Muon is Scalable for LLM Training&lt;/em&gt;[2], Liu et al. estimate from scaling laws fitted to dense models that Muon can match AdamW’s loss with roughly half the training FLOPs. In this post, I will study how Muon works and why it is effective.&lt;/p&gt;
+&lt;h2&gt;The Muon algorithm&lt;/h2&gt;
+&lt;p&gt;Algorithm 2 shows &lt;a href=&quot;https://kellerjordan.github.io/posts/muon/#definition&quot;&gt;Keller Jordan’s original Muon algorithm&lt;/a&gt; for a 2D hidden-layer weight matrix $\theta$ (non-matrix parameters like biases and normalization scales—as well as the input embedding and output head—still use an optimizer such as AdamW). While lines 3 and 4 are a typical SGD step with momentum, Muon adds line 5, which pushes the momentum update’s nonzero singular values toward $1$. Intuitively, Muon uses only the directions of the update, ignoring their individual magnitudes.&lt;/p&gt;
+&lt;h2&gt;Why use only the directions?&lt;/h2&gt;
+&lt;p&gt;Bernstein &amp;#x26; Newhouse[3] show that for a gradient $G = U \Sigma V^\top$ (compact SVD), steepest descent under a spectral-norm constraint ($|\Delta W|_2 \le \varepsilon$, bounding the largest singular value) is the orthogonalized update:&lt;/p&gt;
+&lt;p&gt;$$
+\Delta W^\star = -\varepsilon U V^\top \in \arg\min_{|\Delta W|_2 \le \varepsilon} \langle G, \Delta W \rangle.
+$$&lt;/p&gt;
+&lt;p&gt;For a linear layer $y = Wx$, both Frobenius ($|\Delta W|_F \le \varepsilon$) and spectral ($|\Delta W|_2 \le \varepsilon$) constraints keep $|\Delta W x|_2 \le \varepsilon$ for any unit input $x$. The difference is budget allocation: Frobenius shares $\varepsilon$ across all directions (recovering SGD along $-G$), whereas spectral gives each orthogonal direction its own cap $\varepsilon$.&lt;/p&gt;
+&lt;p&gt;| Condition for spectral norm to pay off | In 2D Transformer hidden layers |
+|---|---|
+| &lt;strong&gt;Linear-map structure&lt;/strong&gt; — $y = Wx$ | Attention projections and FFN weights are high-dimensional linear maps (unlike token embeddings, which are row lookups). |
+| &lt;strong&gt;High condition number&lt;/strong&gt; — large $\sigma_{\max}/\sigma_{\min}$, so the two constraints behave differently | Jordan[1] observes that SGD-momentum and Adam updates are typically nearly low-rank with a very high condition number. |
+| &lt;strong&gt;Signal in weak directions&lt;/strong&gt; — weaker directions carry learning signal rather than pure noise | Jordan’s hypothesis[1] is that these small, “rare” directions matter for learning; the geometry explains the update shape, while the speedup rests on experiments. |&lt;/p&gt;
+&lt;h2&gt;How Newton–Schulz works&lt;/h2&gt;
+&lt;p&gt;We want $U V^\top$ from the momentum matrix $B_t = U \Sigma V^\top$, without paying for matrix operations that GPUs handle poorly[1]:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;SVD (matrix decomposition):&lt;/strong&gt; sequential and far too slow on GPUs.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Coupled Newton (matrix root/inverse, as in Shampoo):&lt;/strong&gt; requires at least &lt;code&gt;float32&lt;/code&gt; for stability, losing Tensor Core speed.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Newton–Schulz (Muon):&lt;/strong&gt; uses only matrix multiplications and additions in &lt;code&gt;bfloat16&lt;/code&gt;, keeping FLOP overhead under 1% for typical LLM training.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed-point intuition&lt;/h3&gt;
+&lt;p&gt;Start in 1D. To push any number in $(0, 1]$ toward $1$ using only multiplications and additions, iterate the odd cubic $\varphi_3(x) = 1.5x - 0.5x^3$. Near $0$ the slope is steeper than $1$, pushing small values upward; near $1$ the curve flattens out, capturing them at $1$.&lt;/p&gt;
+&lt;p&gt;To apply the same scalar polynomial to a matrix without computing an SVD, first normalize $X = B_t / |B_t|_F$ so all singular values lie in $[0, 1]$. Because $X X^\top = U \Sigma^2 U^\top$, odd powers $(X X^\top)^k X = U \Sigma^{2k+1} V^\top$ preserve both the matrix shape and the singular vectors $U, V^\top$, so any odd polynomial $\varphi$ acts directly on each singular value: $U,\varphi(\Sigma),V^\top$.&lt;/p&gt;
+&lt;h3&gt;Newton–Schulz iteration in Muon&lt;/h3&gt;
+&lt;p&gt;However, the cubic lifts very small values too slowly. To push small singular values toward $1$ much faster, Muon uses a degree-5 odd polynomial $\varphi(x) = a x + b x^3 + c x^5$ with tuned coefficients $(a, b, c) = (3.4445, -4.7750, 2.0315)$ for five iterations:&lt;/p&gt;
+&lt;p&gt;$$
+X&apos; = a X + b (X X^\top) X + c (X X^\top)^2 X = U,\varphi(\Sigma),V^\top.
+$$&lt;/p&gt;
+&lt;p&gt;Rather than converging to exact $1$, this polynomial lands nonzero singular values roughly in $[0.7, 1.3]$. Jordan[1] empirically found that training loss barely changes within that band.&lt;/p&gt;
+&lt;h3&gt;Compute analysis&lt;/h3&gt;
+&lt;p&gt;For an $m \times n$ matrix ($m \le n$), $T$ steps of an odd degree-$d$ polynomial cost&lt;/p&gt;
+&lt;p&gt;$$
+\text{FLOPs}(m, n, d, T) = T \bigl(4 n m^2 + (d - 3) m^3\bigr).
+$$&lt;/p&gt;
+&lt;p&gt;To lift a small singular value $\ell$ into $[1 - \varepsilon, 1 + \varepsilon]$, a tuned degree-$d$ polynomial with slope $a^\star(d, \varepsilon) = \varphi&apos;(0)$ near $0$ needs roughly $T(d) \approx \log(1/\ell) / \log a^\star(d, \varepsilon)$ steps, so total FLOPs scale as&lt;/p&gt;
+&lt;p&gt;$$
+\text{FLOPs}(d) \propto \frac{4 + (d - 3)(m/n)}{\log a^\star(d, \varepsilon)}.
+$$&lt;/p&gt;
+&lt;p&gt;Evaluating the relative $\text{FLOPs}(d)$ factor $\frac{4 + (d - 3)(m/n)}{\ln a^\star(d, 0.3)}$ (lower is better):&lt;/p&gt;
+&lt;p&gt;| Degree $d$ | $a^\star(d, 0.3)$ | $\text{FLOPs}(d)$ ($m = n$) | $\text{FLOPs}(d)$ ($n = 4m$) |
+|:---:|:---:|:---:|:---:|
+| $3$ | $2.27$ | $4.88$ | $4.88$ |
+| &lt;strong&gt;$5$&lt;/strong&gt; | &lt;strong&gt;$3.64$&lt;/strong&gt; | &lt;strong&gt;$4.65$&lt;/strong&gt; | $3.49$ |
+| $7$ | $5.03$ | $4.95$ | $3.10$ |&lt;/p&gt;
+&lt;p&gt;In practice, $d = 7$ suffers in &lt;code&gt;bfloat16&lt;/code&gt; precision (its optimal coefficients reach $\pm 13$) and did not beat $d = 5$ in wallclock[1]. With $d = 5$ and $T = 5$ (lifting singular values down to $\ell \approx 1.5 \times 10^{-3}$), the extra cost is at most $6 T n m^2$ versus $6 n m B$ for a forward–backward pass over $B$ tokens—an overhead of at most $T m / B$ ($\approx 0.7%$ on NanoGPT and $0.5%$ on Llama 405B)[1].&lt;/p&gt;
+&lt;h2&gt;References&lt;/h2&gt;</content:encoded></item><item><title>Scaling laws for language models (3): Data-constrained regime</title><link>https://junoh-kang.github.io/blog/scaling-laws-in-llm-data-constrained-training</link><guid isPermaLink="true">https://junoh-kang.github.io/blog/scaling-laws-in-llm-data-constrained-training</guid><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;As a PhD student, I’m almost always short on compute. However, after talking with many researchers at NeurIPS 2026, I realized the importance of understanding how to train models with abundant compute. In such settings, the availability of high-quality data can become a bottleneck.&lt;/p&gt;
 &lt;p&gt;This data bottleneck may be particularly pronounced in limit order book (LOB) message generation. There’s a limit to how much new data a market generates each year. And when market regimes change, older data may be less useful for training a model to reproduce current order flow.&lt;/p&gt;
 &lt;h2&gt;How many epochs should we train for?&lt;/h2&gt;
 &lt;p&gt;In &lt;em&gt;Scaling Data-Constrained Language Models&lt;/em&gt;[1], Muennighoff et al. (2023) found that, for a fixed compute budget, &lt;strong&gt;up to roughly four epochs&lt;/strong&gt; of repeated data worked nearly as well as one pass over fresh data. Further passes could still lower test loss, but the gains diminished.&lt;/p&gt;
