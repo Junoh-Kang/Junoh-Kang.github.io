@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="368" viewBox="0 0 720 368" role="img" aria-labelledby="title desc">
+  <title id="title">Schematic scaling-ladder loss check from pilot rungs to a target run</title>
+  <desc id="desc">Schematic log-log plot of validation NLL versus training FLOPs C at fixed TPP = 20. Measured pilot rungs at 100M, 300M, and 900M define a power-law trend extrapolated by a dashed line to the expected target NLL. A second dashed curve peels upward from the trend, leaving a gap at the target that indicates recipe drift.</desc>
+  <defs>
+    <marker id="axis" markerWidth="7.79" markerHeight="9" refX="0" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 L7.79 4.5 L0 9 Z" fill="#4b5563"/></marker>
+    <marker id="gap" markerWidth="7.79" markerHeight="9" refX="0" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 L7.79 4.5 L0 9 Z" fill="#b0554f"/></marker>
+  </defs>
+  <style>
+    text { font-family: Helvetica, Arial, sans-serif; font-size: 12px; fill: #374151; }
+    .b { font-size: 13px; font-weight: 700; fill: #1f2937; }
+    .l { font-size: 12.5px; fill: #1f2937; }
+    .n { font-size: 11px; fill: #59616a; }
+    .m { text-anchor: middle; }
+    .v { font-style: italic; }
+    .s { font-size: 9px; }
+  </style>
+  <rect width="720" height="368" fill="#ffffff"/>
+
+  <!-- Measured region -->
+  <rect x="72" y="28" width="368" height="262" fill="#f6f7f9"/>
+  <line x1="440" y1="28" x2="440" y2="290" stroke="#929aa5" stroke-dasharray="4 4"/>
+  <text x="256" y="48" class="n m" style="font-size: 12px">Measured pilot ladder</text>
+  <text x="562" y="48" class="n m" style="font-size: 12px">Extrapolation</text>
+
+  <!-- Drop lines -->
+  <line x1="140" y1="81" x2="140" y2="290" stroke="#c5cad1" stroke-dasharray="2 4"/>
+  <line x1="260" y1="131" x2="260" y2="290" stroke="#c5cad1" stroke-dasharray="2 4"/>
+  <line x1="380" y1="181" x2="380" y2="290" stroke="#c5cad1" stroke-dasharray="2 4"/>
+  <line x1="560" y1="256" x2="560" y2="290" stroke="#c5cad1" stroke-dasharray="2 4"/>
+
+  <!-- Axes -->
+  <line x1="72" y1="290" x2="72" y2="24" stroke="#4b5563" stroke-width="1.5" marker-end="url(#axis)"/>
+  <line x1="72" y1="290" x2="684" y2="290" stroke="#4b5563" stroke-width="1.5" marker-end="url(#axis)"/>
+  <text x="44" y="157" class="l m" transform="rotate(-90 44 157)">Validation NLL (log scale)</text>
+  <line x1="140" y1="290" x2="140" y2="296" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="140" y="312" class="l m">100M</text>
+  <text x="140" y="328" class="n m">1.2 × 10<tspan dx="1" dy="-4" class="s">18</tspan></text>
+  <line x1="260" y1="290" x2="260" y2="296" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="260" y="312" class="l m">300M</text>
+  <text x="260" y="328" class="n m">1.1 × 10<tspan dx="1" dy="-4" class="s">19</tspan></text>
+  <line x1="380" y1="290" x2="380" y2="296" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="380" y="312" class="l m">900M</text>
+  <text x="380" y="328" class="n m">9.7 × 10<tspan dx="1" dy="-4" class="s">19</tspan></text>
+  <line x1="560" y1="290" x2="560" y2="296" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="560" y="312" class="l m">Target run</text>
+  <text x="560" y="328" class="n m"><tspan class="v">C</tspan><tspan dx="1" dy="3" class="s">target</tspan></text>
+  <text x="378" y="355" class="l m">Training FLOPs<tspan class="v" dx="3.4">C</tspan><tspan dx="3.4">≈ 6</tspan><tspan class="v">ND</tspan><tspan dx="3.4">(log scale, fixed TPP = 20)</tspan></text>
+
+  <!-- Recipe drift -->
+  <path d="M260 120 C300 136.7 340 141 380 146 C440 153.5 500 159 560 161" fill="none" stroke="#b0554f" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- Power-law trend -->
+  <line x1="140" y1="70" x2="380" y2="170" stroke="#234c46" stroke-width="2.5"/>
+  <line x1="380" y1="170" x2="560" y2="245" stroke="#234c46" stroke-width="2.5" stroke-dasharray="6 4"/>
+
+  <!-- Markers -->
+  <circle cx="140" cy="70" r="5.5" fill="#234c46"/>
+  <circle cx="260" cy="120" r="5.5" fill="#234c46"/>
+  <circle cx="380" cy="170" r="5.5" fill="#234c46"/>
+  <circle cx="560" cy="245" r="6" fill="#ffffff" stroke="#234c46" stroke-width="2.5"/>
+  <circle cx="380" cy="146" r="5" fill="#ffffff" stroke="#b0554f" stroke-width="2"/>
+  <circle cx="560" cy="161" r="5" fill="#ffffff" stroke="#b0554f" stroke-width="2"/>
+
+  <!-- Gap at target: 5 px from each marker -->
+  <line x1="560" y1="179.79" x2="560" y2="224.96" stroke="#b0554f" stroke-width="1.5" marker-start="url(#gap)" marker-end="url(#gap)"/>
+
+  <!-- Direct labels -->
+  <text x="218" y="86" class="l" style="fill: #234c46">Power-law trend</text>
+  <text x="380" y="130" class="m" style="fill: #8b2e28">Early warning</text>
+  <text x="454" y="108" class="l" style="fill: #8b2e28">Recipe drift above trend</text>
+  <text x="454" y="127" class="">Depth drift,<tspan class="v" dx="3.4">B</tspan><tspan dx="3.4">&gt;</tspan><tspan class="v" dx="3.4">B</tspan><tspan dx="1" dy="3" class="s">crit</tspan><tspan dx="1" dy="-3">, or mis-scaled</tspan><tspan class="v" dx="3.4">λ</tspan></text>
+  <text x="576" y="206" class="" style="fill: #8b2e28">NLL gap</text>
+  <text x="576" y="243" class="l" style="fill: #234c46">Expected target NLL</text>
+  <text x="576" y="260" class="n">if the recipe transfers</text>
+</svg>

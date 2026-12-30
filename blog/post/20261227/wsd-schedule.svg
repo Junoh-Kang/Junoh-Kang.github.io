@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240" role="img" aria-labelledby="title desc">
+  <title id="title">Schematic warmup–stable–decay schedule branching to three training horizons</title>
+  <desc id="desc">Schematic plot of learning rate η versus training tokens D. The WSD schedule warms up linearly, stays flat at peak η, and branches from one shared stable trajectory into three cooldowns shaped as 1 − √u, where u is cooldown progress from 0 to 1. The cooldowns reach zero at horizons D1, D2, and D3 and are drawn as the final 20% of each run. A dashed cosine curve decays over a single fixed horizon, D3.</desc>
+  <defs>
+    <marker id="axis" markerWidth="7.79" markerHeight="9" refX="0" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 L7.79 4.5 L0 9 Z" fill="#4b5563"/></marker>
+  </defs>
+  <style>
+    text { font-family: Helvetica, Arial, sans-serif; font-size: 12px; fill: #374151; }
+    .l { font-size: 12.5px; fill: #1f2937; }
+    .n { font-size: 11px; fill: #59616a; }
+    .m { text-anchor: middle; }
+    .e { text-anchor: end; }
+    .v { font-style: italic; }
+    .s { font-size: 9px; }
+  </style>
+  <rect width="720" height="240" fill="#ffffff"/>
+
+  <!-- Stable region (up to the longest run's branch point) -->
+  <rect x="132" y="20" width="372" height="166" fill="#f6f7f9"/>
+  <line x1="132" y1="20" x2="132" y2="186" stroke="#929aa5" stroke-dasharray="4 4"/>
+  <text x="102" y="35" class="m" style="fill: #59616a">Warmup</text>
+  <text x="318" y="35" class="m" style="fill: #59616a">Stable</text>
+
+  <!-- Axes -->
+  <line x1="72" y1="186" x2="72" y2="24" stroke="#4b5563" stroke-width="1.5" marker-end="url(#axis)"/>
+  <line x1="72" y1="186" x2="676" y2="186" stroke="#4b5563" stroke-width="1.5" marker-end="url(#axis)"/>
+  <text x="24" y="105" class="l m" transform="rotate(-90 24 105)">Learning rate<tspan class="v" dx="3.4">η</tspan></text>
+  <line x1="66" y1="66" x2="72" y2="66" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="62" y="70" class="n e">Peak</text>
+  <text x="62" y="190" class="n e">0</text>
+  <line x1="252" y1="186" x2="252" y2="192" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="252" y="207" class="l m"><tspan class="v">D</tspan><tspan dx="1" dy="3" class="s">1</tspan></text>
+  <line x1="432" y1="186" x2="432" y2="192" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="432" y="207" class="l m"><tspan class="v">D</tspan><tspan dx="1" dy="3" class="s">2</tspan></text>
+  <line x1="612" y1="186" x2="612" y2="192" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="612" y="207" class="l m"><tspan class="v">D</tspan><tspan dx="1" dy="3" class="s">3</tspan></text>
+  <text x="374" y="230" class="l m">Training tokens<tspan class="v" dx="3.4">D</tspan></text>
+
+  <!-- Cosine baseline: half-cosine from warmup end to D3 -->
+  <path d="M132 66 C306.8 66 437.2 186 612 186" fill="none" stroke="#929aa5" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- WSD: each quadratic is exactly 1 − √u over the final 20% of its horizon -->
+  <path d="M72 186 L132 66 H504 Q504 126 612 186" fill="none" stroke="#234c46" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M216 66 Q216 126 252 186" fill="none" stroke="#234c46" stroke-width="2.5"/>
+  <path d="M360 66 Q360 126 432 186" fill="none" stroke="#234c46" stroke-width="2.5"/>
+
+  <!-- Branch points -->
+  <circle cx="216" cy="66" r="4.5" fill="#234c46"/>
+  <circle cx="360" cy="66" r="4.5" fill="#234c46"/>
+  <circle cx="504" cy="66" r="4.5" fill="#234c46"/>
+
+  <!-- Direct labels -->
+  <text x="318" y="55" class="l m" style="fill: #234c46">WSD: one shared run, many horizons</text>
+  <text x="552" y="112" class="l" style="fill: #234c46">1 − √<tspan class="v" dx="0.5">u</tspan><tspan dx="3.4">cooldown</tspan></text>
+  <text x="552" y="128" class="n">final 10–20% of each run</text>
+  <text x="264" y="138" style="fill: #59616a">Cosine</text>
+  <text x="264" y="153" style="fill: #59616a">(fixed horizon)</text>
+</svg>
