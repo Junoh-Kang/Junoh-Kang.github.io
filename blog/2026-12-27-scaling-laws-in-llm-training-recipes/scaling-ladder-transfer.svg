@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="364" viewBox="0 0 720 364" role="img" aria-labelledby="title desc">
+  <title id="title">Four-step process for transferring a training recipe from pilot runs to a target run</title>
+  <desc id="desc">Left to right. Step 1 designs a three-rung ladder (100M/2B, 300M/6B, 900M/18B) with total N, full FLOPs, fixed TPP (e.g., 20), fixed aspect ratio, and fixed context length. Step 2 tunes, on the 100M rung and in order, batch size B (B_opt ≤ B &lt; B_crit), peak LR and optimizer (η, AdamW β_1 and β_2), WSD LR scheduling (warmup and cooldown), and stability (gradient clip c, weight decay λ, and dropout if more than one epoch). Step 3 transfers and verifies in three groups. As N grows: μP with fixed η_base or SP with η ∝ 1/d, residual branches ∝ 1/√L, and warmup ∝ N_P. As D and B grow: B_opt ∝ D^0.383, λ via τ(TPP), β_2 at constant token half-life, and WSD cooldown ≤ 20%. Monitor or re-check: coordinate check and LR alignment, grad-norm spikes and clip rate, and weight decay and dropout on repeated data. Step 4 launches the full-scale target run, compares it with the expected NLL, and monitors grad norm and clip rate.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7.79" markerHeight="9" refX="0" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 L7.79 4.5 L0 9 Z" fill="#4b5563"/></marker>
+  </defs>
+  <style>
+    text { font-family: Helvetica, Arial, sans-serif; font-size: 12px; fill: #374151; }
+    .b { font-size: 13px; font-weight: 700; fill: #1f2937; }
+    .l { font-size: 12px; fill: #1f2937; }
+    .n { font-size: 11px; fill: #59616a; }
+    .m { text-anchor: middle; }
+    .v { font-style: italic; }
+    .s { font-size: 9px; }
+    .p { font-size: 14px; }
+  </style>
+  <rect width="720" height="364" fill="#ffffff"/>
+
+  <!-- 1. Design ladder -->
+  <rect x="5" y="12" width="146" height="340" fill="#ffffff" stroke="#929aa5" stroke-width="1.25"/>
+  <rect x="5" y="12" width="146" height="32" fill="#edf0f3" stroke="#929aa5" stroke-width="1.25"/>
+  <text x="78.0" y="32.5" class="b m">1. Design ladder</text>
+  <rect x="17" y="60" width="122" height="46" fill="#ffffff" stroke="#59616a" stroke-width="1.25"/>
+  <text x="78" y="79.5" class="b m">100M / 2B tok</text>
+  <text x="78" y="96.5" class="n m">1.2 × 10<tspan dx="1" dy="-4" class="s">18</tspan><tspan dx="4.4" dy="4">FLOPs</tspan></text>
+  <rect x="17" y="116" width="122" height="46" fill="#edf0f3" stroke="#59616a" stroke-width="1.25"/>
+  <text x="78" y="135.5" class="b m">300M / 6B tok</text>
+  <text x="78" y="152.5" class="n m">1.1 × 10<tspan dx="1" dy="-4" class="s">19</tspan><tspan dx="4.4" dy="4">FLOPs</tspan></text>
+  <rect x="17" y="172" width="122" height="46" fill="#dfe5ec" stroke="#59616a" stroke-width="1.25"/>
+  <text x="78" y="191.5" class="b m">900M / 18B tok</text>
+  <text x="78" y="208.5" class="n m">9.7 × 10<tspan dx="1" dy="-4" class="s">19</tspan><tspan dx="4.4" dy="4">FLOPs</tspan></text>
+  <line x1="17" y1="238" x2="139" y2="238" stroke="#d5d9de"/>
+  <text x="78" y="262" class="m">Total<tspan class="v" dx="3.4">N</tspan>, full FLOPs</text>
+  <text x="78" y="284" class="m">Fixed TPP (e.g., 20)</text>
+  <text x="78" y="306" class="m">Fixed aspect ratio</text>
+  <text x="78" y="328" class="m">Fixed context length</text>
+
+  <!-- 2. Tune on 100M -->
+  <rect x="179" y="12" width="158" height="340" fill="#ffffff" stroke="#929aa5" stroke-width="1.25"/>
+  <rect x="179" y="12" width="158" height="32" fill="#edf0f3" stroke="#929aa5" stroke-width="1.25"/>
+  <text x="258.0" y="32.5" class="b m">2. Tune on 100M</text>
+  <rect x="191" y="68" width="20" height="20" fill="#edf0f3" stroke="#929aa5" stroke-width="1"/>
+  <text x="201" y="82.5" class="b m" style="font-size: 12px">1</text>
+  <text x="218" y="78" class="l">Batch size<tspan class="v" dx="3.4">B</tspan></text>
+  <text x="218" y="96" class="n"><tspan class="v">B</tspan><tspan dx="1" dy="3" class="s">opt</tspan><tspan dx="4.4" dy="-3">≤</tspan><tspan class="v" dx="3.4">B</tspan><tspan dx="3.4">&lt;</tspan><tspan class="v" dx="3.4">B</tspan><tspan dx="1" dy="3" class="s">crit</tspan></text>
+  <line x1="191" y1="119" x2="325" y2="119" stroke="#e5e7eb"/>
+  <rect x="191" y="139" width="20" height="20" fill="#edf0f3" stroke="#929aa5" stroke-width="1"/>
+  <text x="201" y="153.5" class="b m" style="font-size: 12px">2</text>
+  <text x="218" y="149" class="l">Peak LR, optimizer</text>
+  <text x="218" y="167" class="n"><tspan class="v">η</tspan>, AdamW<tspan class="v" dx="3.4">β</tspan><tspan dx="1" dy="3" class="s">1</tspan><tspan dx="1" dy="-3">,</tspan><tspan class="v" dx="3.4">β</tspan><tspan dx="1" dy="3" class="s">2</tspan></text>
+  <line x1="191" y1="190" x2="325" y2="190" stroke="#e5e7eb"/>
+  <rect x="191" y="210" width="20" height="20" fill="#edf0f3" stroke="#929aa5" stroke-width="1"/>
+  <text x="201" y="224.5" class="b m" style="font-size: 12px">3</text>
+  <text x="218" y="220" class="l">WSD LR scheduling</text>
+  <text x="218" y="238" class="n">Warmup, cooldown</text>
+  <line x1="191" y1="261" x2="325" y2="261" stroke="#e5e7eb"/>
+  <rect x="191" y="281" width="20" height="20" fill="#edf0f3" stroke="#929aa5" stroke-width="1"/>
+  <text x="201" y="295.5" class="b m" style="font-size: 12px">4</text>
+  <text x="218" y="291" class="l">Stability</text>
+  <text x="218" y="309" class="n">Clip<tspan class="v" dx="3.4">c</tspan>, WD<tspan class="v" dx="3.4">λ</tspan></text>
+  <text x="218" y="325" class="n">Dropout if &gt;1 epoch</text>
+
+  <!-- 3. Transfer and verify -->
+  <rect x="365" y="12" width="218" height="340" fill="#ffffff" stroke="#929aa5" stroke-width="1.25"/>
+  <rect x="365" y="12" width="218" height="32" fill="#edf0f3" stroke="#929aa5" stroke-width="1.25"/>
+  <text x="474.0" y="32.5" class="b m">3. Transfer and verify</text>
+  <rect x="377" y="56" width="194" height="88" fill="#f8fafc" stroke="#929aa5" stroke-width="1.25"/>
+  <text x="388" y="76" class="b">As<tspan class="v" dx="3.6">N</tspan><tspan dx="3.6">grows</tspan></text>
+  <text x="388" y="96"><tspan class="v">μ</tspan>P: fixed<tspan class="v" dx="3.4">η</tspan><tspan dx="1" dy="3" class="s">base</tspan><tspan dx="1" dy="-3">; SP:</tspan><tspan class="v" dx="3.4">η</tspan><tspan dx="3.4" dy="1" class="p">∝</tspan><tspan dy="-1" dx="3.4">1/</tspan><tspan class="v" dx="0">d</tspan></text>
+  <text x="388" y="114">Residual branches<tspan dx="3.4" dy="1" class="p">∝</tspan><tspan dy="-1" dx="3.4">1/√</tspan><tspan class="v" dx="0">L</tspan></text>
+  <text x="388" y="132">Warmup<tspan dx="3.4" dy="1" class="p">∝</tspan><tspan dy="-1" class="v" dx="3.4">N</tspan><tspan dx="1" dy="3" class="s">P</tspan></text>
+  <rect x="377" y="154" width="194" height="88" fill="#f8fafc" stroke="#929aa5" stroke-width="1.25"/>
+  <text x="388" y="174" class="b">As<tspan class="v" dx="3.6">D</tspan><tspan dx="3.6">and</tspan><tspan class="v" dx="3.6">B</tspan><tspan dx="3.6">grow</tspan></text>
+  <text x="388" y="194"><tspan class="v">B</tspan><tspan dx="1" dy="3" class="s">opt</tspan><tspan dx="4.4" dy="-2" class="p">∝</tspan><tspan dy="-1" class="v" dx="3.4">D</tspan><tspan dx="1" dy="-4" class="s">0.383</tspan><tspan dx="1" dy="4">;</tspan><tspan class="v" dx="3.4">λ</tspan><tspan dx="3.4">via</tspan><tspan class="v" dx="3.4">τ</tspan>(TPP)</text>
+  <text x="388" y="212"><tspan class="v">β</tspan><tspan dx="1" dy="3" class="s">2</tspan><tspan dx="4.4" dy="-3">at constant token half-life</tspan></text>
+  <text x="388" y="230">WSD cooldown ≤ 20%</text>
+  <rect x="377" y="252" width="194" height="88" fill="#faeae9" stroke="#b0554f" stroke-width="1.25"/>
+  <text x="388" y="272" class="b" style="fill: #6e2a26">Monitor or re-check</text>
+  <text x="388" y="292">Coord check, LR alignment</text>
+  <text x="388" y="310">Grad-norm spikes, clip rate</text>
+  <text x="388" y="328">WD, dropout on repeated data</text>
+
+  <!-- 4. Target run -->
+  <rect x="611" y="12" width="104" height="340" fill="#ffffff" stroke="#374151" stroke-width="1.25"/>
+  <rect x="611" y="12" width="104" height="32" fill="#374151" stroke="#374151" stroke-width="1.25"/>
+  <text x="663.0" y="32.5" class="b m" style="fill: #ffffff">4. Target run</text>
+  <text x="663" y="86" class="m">Full-scale</text>
+  <text x="663" y="104" class="m"><tspan class="v">N</tspan>,<tspan class="v" dx="3.4">D</tspan>,<tspan class="v" dx="3.4">C</tspan></text>
+  <text x="663" y="122" class="m">One recipe</text>
+  <text x="663" y="184" class="m">Compare with</text>
+  <text x="663" y="202" class="m">expected</text>
+  <text x="663" y="220" class="m">NLL</text>
+  <text x="663" y="282" class="m">Monitor</text>
+  <text x="663" y="300" class="m">grad norm</text>
+  <text x="663" y="318" class="m">and clip rate</text>
+  <line x1="623" y1="149" x2="703" y2="149" stroke="#d5d9de"/>
+  <line x1="623" y1="247" x2="703" y2="247" stroke="#d5d9de"/>
+
+  <!-- Stage arrows: 5 px gap at both ends -->
+  <line x1="156" y1="182" x2="166.21" y2="182" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="342" y1="182" x2="352.21" y2="182" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="588" y1="182" x2="598.21" y2="182" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>
