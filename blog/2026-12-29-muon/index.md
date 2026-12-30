@@ -1,7 +1,7 @@
 ---
 title: "Muon: A new optimizer for neural networks"
 publishDate: '2026-12-29'
-tags: [llm]
+tags: [llm, optimization]
 language: en
 draft: false
 ---

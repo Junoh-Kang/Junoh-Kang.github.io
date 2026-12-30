@@ -1,7 +1,7 @@
 ---
 title: "Scaling laws for language models (4): Training recipes"
 publishDate: '2026-12-27'
-tags: [llm]
+tags: [llm, optimization]
 language: en
 series: "Scaling laws for language models"
 seriesOrder: 4
