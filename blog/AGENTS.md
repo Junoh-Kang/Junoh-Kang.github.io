@@ -36,6 +36,7 @@ Choose the body citation format by source type, while keeping evidence sources i
 - Keep terminology and notation consistent throughout the post.
 - Check readability at the actual displayed size.
 - Math uses `$...$` inline and `$$` on their own lines for display equations. It is rendered with MathJax at build time, so `\label{}` and `\eqref{}` work.
+- Do not put `$...$` LaTeX inside raw HTML blocks such as `<figcaption>`; MathJax does not process raw HTML, so use HTML tags (`<em>`, `<sub>`, `<sup>`) and Unicode symbols there instead.
 
 ### SVG diagrams
 
@@ -57,6 +58,7 @@ blog/YYYY-MM-DD-<slug>/
 ```
 
 - The folder name starts with the post's `publishDate`, so posts sort by date. The build stops if the two differ.
+- When publishing a draft for the first time (`draft: true` to `draft: false`), set `publishDate`, the folder prefix (`YYYY-MM-DD-<slug>`), and `/blog/post/<YYYYMMDD>/` asset paths to the actual publication date. Keep the existing `publishDate` when editing an already-published post.
 - The post URL is `/blog/<slug>`, without the date.
 - Files next to `index.md` are served at `/blog/post/<YYYYMMDD>/<file>`, where `YYYYMMDD` is the post's `publishDate`. Refer to them with that path inside the post, for example `<img src="/blog/post/20260312/fig/cm.png" />`. This matches the old Jekyll URLs.
 - Place slide decks (PDF or HTML) beside `index.md` and set `slides: presentation.pdf` or the matching filename. For a series-wide deck, set `slides` only on the post with `seriesOrder: 1`. Later parts link to that deck unless they specify their own. The link appears in the sidebar after the series list or table of contents. Run `scripts/slides-thumb.sh blog/<post>/` from the repository root to generate `slides-thumb.png` beside the deck.
