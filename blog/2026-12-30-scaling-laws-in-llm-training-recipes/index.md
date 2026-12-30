@@ -1,6 +1,6 @@
 ---
 title: "Scaling laws for language models (4): Training recipes"
-publishDate: '2026-12-27'
+publishDate: '2026-12-30'
 tags: [llm, optimization]
 language: en
 series: "Scaling laws for language models"
@@ -11,14 +11,14 @@ draft: false
 Once a target model size $N$ and token budget $D$ are set, you cannot grid-search hyperparameters at target scale, so you test them on a small pilot model first. To check whether that recipe holds as scale grows, you run at least three geometrically spaced $(N, D)$ rungs—since two points always form a line—and then verify that the target run lands on the extrapolated validation negative log-likelihood (NLL) trend across training FLOPs $C \approx 6ND$.
 
 <figure>
-  <img src="/blog/post/20261227/scaling-ladder-loss-check.svg" alt="Schematic log-log plot of validation NLL versus training FLOPs C at fixed TPP. Pilot rungs at 100M, 300M, and 900M define a power-law line extrapolating to the expected target NLL, while a second dashed curve bending upward above the line illustrates recipe drift." style="display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto;" />
+  <img src="/blog/post/20261230/scaling-ladder-loss-check.svg" alt="Schematic log-log plot of validation NLL versus training FLOPs C at fixed TPP. Pilot rungs at 100M, 300M, and 900M define a power-law line extrapolating to the expected target NLL, while a second dashed curve bending upward above the line illustrates recipe drift." style="display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto;" />
   <figcaption style="font-size: 0.8rem; line-height: 1.5; font-weight: 400; color: hsl(var(--muted-foreground, 0 0% 45%)); margin: 0.4rem auto 0; text-align: left;">What a pilot ladder should produce (schematic, not fitted to a specific run): a clean power-law trend across pilot rungs at fixed tokens per parameter (TPP) that predicts the target NLL, plus an early warning if larger rungs drift upward above the trend.</figcaption>
 </figure>
 
 Getting that curve follows a four-step workflow: build a small scaling ladder, tune hyperparameters on the cheapest rung, verify transfer rules on larger rungs, and launch the target run.
 
 <figure>
-  <img src="/blog/post/20261227/scaling-ladder-transfer.svg" alt="Four-step left-to-right process diagram: (1) Design a three-rung scaling ladder (100M/2B, 300M/6B, 900M/18B spanning training FLOPs with fixed TPP, aspect ratio, and context length), (2) Tune batch size, peak LR and optimizer, WSD LR scheduling, and stability on the 100M rung, (3) Transfer and verify across 300M and 900M grouped by what grows with N, what grows with D and B, and what to monitor or re-check, and (4) Launch the full-scale target run." style="display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto;" />
+  <img src="/blog/post/20261230/scaling-ladder-transfer.svg" alt="Four-step left-to-right process diagram: (1) Design a three-rung scaling ladder (100M/2B, 300M/6B, 900M/18B spanning training FLOPs with fixed TPP, aspect ratio, and context length), (2) Tune batch size, peak LR and optimizer, WSD LR scheduling, and stability on the 100M rung, (3) Transfer and verify across 300M and 900M grouped by what grows with N, what grows with D and B, and what to monitor or re-check, and (4) Launch the full-scale target run." style="display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto;" />
   <figcaption style="font-size: 0.8rem; line-height: 1.5; font-weight: 400; color: hsl(var(--muted-foreground, 0 0% 45%)); margin: 0.4rem auto 0; text-align: left;">Four-step training-recipe workflow from a 100M–900M pilot ladder to the target run. Neutral panels show design, tuning, and scaling rules; red marks checks that require direct monitoring or re-verification.</figcaption>
 </figure>
 
@@ -51,7 +51,7 @@ Tune broadly on the smallest rung (e.g., 100M / 2B tokens) in four steps:
    WSD shares one constant-LR run across horizons and branches a short cooldown for each, avoiding a full re-run whenever the token budget changes.
 
    <figure>
-     <img src="/blog/post/20261227/wsd-schedule.svg" alt="Schematic learning-rate schedule comparing warmup–stable–decay (WSD) with cosine decay. WSD shares one linear warmup and constant stable phase at peak learning rate, branching three 1 - sqrt(u) cooldowns to zero at horizons D_1, D_2, and D_3, whereas cosine decay commits to a single fixed horizon D_3." style="display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto;" />
+     <img src="/blog/post/20261230/wsd-schedule.svg" alt="Schematic learning-rate schedule comparing warmup–stable–decay (WSD) with cosine decay. WSD shares one linear warmup and constant stable phase at peak learning rate, branching three 1 - sqrt(u) cooldowns to zero at horizons D_1, D_2, and D_3, whereas cosine decay commits to a single fixed horizon D_3." style="display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto;" />
      <figcaption style="font-size: 0.8rem; line-height: 1.5; font-weight: 400; color: hsl(var(--muted-foreground, 0 0% 45%)); margin: 0.4rem auto 0; text-align: left;">Warmup–stable–decay (WSD) versus fixed-horizon cosine decay. One shared stable trajectory branches separate 1 − √<em>u</em> cooldowns (over cooldown progress <em>u</em> ∈ [0, 1]) at horizons <em>D</em><sub>1</sub>, <em>D</em><sub>2</sub>, and <em>D</em><sub>3</sub>.</figcaption>
    </figure>
 
