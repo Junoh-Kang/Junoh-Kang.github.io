@@ -1,7 +1,7 @@
 ---
 title: "2026년을 마무리하며"
 publishDate: '2026-12-31'
-tags: []
+tags: [personal]
 language: ko
 draft: false
 ---
